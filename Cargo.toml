@@ -22,3 +22,11 @@ path = "api/orcamentos.rs"
 [[bin]]
 name = "clientes"
 path = "api/clientes.rs"
+
+[[bin]]
+name = "ponto"
+path = "api/ponto.rs"
+
+[[bin]]
+name = "documentos"
+path = "api/documentos.rs"
