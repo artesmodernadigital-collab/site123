@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magenta Visual – Gráfica e Comunicação Visual</title>
-<meta name="claude:search" content="Site de uma gráfica de comunicação visual chamada Magenta Visual. Tem abas de início, serviços, orçamento com calculadora, cadastro de clientes e contato. Visual preto com magenta, inspirado em marcas de registro de impressão e retícula de meio-tom. Parecido com um site institucional de gráfica rápida.">
+<title>Moderna Digital – Gráfica e Comunicação Visual</title>
+<meta name="claude:search" content="Site de uma gráfica de comunicação visual chamada Moderna Digital. Tem abas de início, serviços, orçamento com calculadora, cadastro de clientes e contato. Visual preto com magenta, inspirado em marcas de registro de impressão e retícula de meio-tom. Parecido com um site institucional de gráfica rápida.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#000;--surf:#120a10;--surf2:#1c1019;--line:#341a2e;--tx:#f6eef4;--mut:#a893a3;--mag:#ff1fa8;--mag2:#ff6ccb;--ink:#000;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -76,7 +76,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);text-align:center;paddi
 </head>
 <body>
 <header><div class="bar">
-<a class="logo" href="#inicio"><i></i>Magenta Visual</a>
+<a class="logo" href="#inicio"><i></i>Moderna Digital</a>
 <nav role="tablist" aria-label="Seções do site" id="nav"></nav>
 </div></header>
 <main>
@@ -91,6 +91,13 @@ footer{border-top:1px solid var(--line);color:var(--mut);text-align:center;paddi
 <div><strong>24 horas</strong><span>Entrega urgente de banners e adesivos</span></div>
 <div><strong>Até 3,2 m</strong><span>De largura em impressão contínua</span></div>
 <div><strong>Instalação</strong><span>Equipe própria na cidade toda</span></div>
+</div>
+<h2>Por que a Moderna Digital</h2>
+<p class="sub">Impressão e comunicação visual para empresas que querem ser vistas, com prazo combinado antes de começar.</p>
+<div class="grid">
+<div class="card"><h3>Grande formato</h3><p>Banners, lonas, adesivos, placas e fachadas com impressão em alta resolução.</p></div>
+<div class="card"><h3>Arte e instalação</h3><p>Revisamos seu arquivo, criamos a arte com você e instalamos no local.</p></div>
+<div class="card"><h3>Prazo combinado</h3><p>Você sabe a data de entrega ao aprovar o pedido e recebe aviso se algo mudar.</p></div>
 </div>
 <h2>Como funciona o pedido</h2>
 <p class="sub">Você calcula o orçamento aqui, envia pelo WhatsApp e aprova a arte antes de imprimir.</p>
@@ -139,12 +146,12 @@ footer{border-top:1px solid var(--line);color:var(--mut);text-align:center;paddi
 <div class="f"><label for="mM">Mensagem</label><textarea id="mM" rows="5"></textarea></div>
 <button class="btn" id="mS">Enviar pelo WhatsApp</button>
 </div>
-<div class="card"><h3>Magenta Visual</h3><p>Rua da Arte, 1200 – Centro<br>Segunda a sexta, 8h às 18h<br>Sábado, 8h às 12h</p><p>(85) 99999-0000<br>contato@magentavisual.example</p></div>
+<div class="card"><h3>Moderna Digital</h3><p>Rua da Arte, 1200 – Centro<br>Segunda a sexta, 8h às 18h<br>Sábado, 8h às 12h</p><p>(85) 99999-0000<br>contato@modernadigital.example</p></div>
 </div>
 </section>
 
 </main>
-<footer>© 2026 Magenta Visual · Comunicação visual e impressão digital · <a href="/admin">Área da gráfica</a></footer>
+<footer>© 2026 Moderna Digital · Comunicação visual e impressão digital · <a href="/admin">Área da gráfica</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (function(){
@@ -187,7 +194,7 @@ var area=w*h*q,tot=area*s[1]*a+(inst?120:0);
 cur={svc:s[0],w:w,h:h,q:q,tot:tot,inst:inst,acab:$("qA").selectedOptions[0].text.split(" (")[0],cli:$("qN").value.trim()};
 $("qTot").textContent=brl(tot);
 $("qDet").textContent=area.toFixed(2).replace(".",",")+" m² no total";
-var msg="Olá! Gostaria de um orçamento na Magenta Visual:\n"+s[0]+" – "+w+" x "+h+" m, "+q+" un.\nAcabamento: "+cur.acab+(inst?"\nCom instalação":"")+"\nEstimativa: "+brl(tot);
+var msg="Olá! Gostaria de um orçamento na Moderna Digital:\n"+s[0]+" – "+w+" x "+h+" m, "+q+" un.\nAcabamento: "+cur.acab+(inst?"\nCom instalação":"")+"\nEstimativa: "+brl(tot);
 $("qWpp").href="https://wa.me/5585999990000?text="+encodeURIComponent(msg)}
 ["qSvc","qW","qH","qQ","qA","qI","qN"].forEach(function(id){$(id).addEventListener("input",calc)});
 function drawQ(){
