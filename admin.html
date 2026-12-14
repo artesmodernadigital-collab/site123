@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Painel – Magenta Visual</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--surf:#120a10;--surf2:#1c1019;--line:#341a2e;--tx:#f6eef4;--mut:#a893a3;--mag:#ff1fa8;--mag2:#ff6ccb;--ink:#000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.5 "DM Sans",system-ui,sans-serif}
+h1,h2{font-family:Unbounded,"Arial Black",sans-serif;margin:0}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#000;z-index:2}
+.logo{font:900 18px Unbounded,sans-serif;display:flex;gap:10px;align-items:center}
+.logo i{width:20px;height:20px;border-radius:50%;background:var(--mag);box-shadow:0 0 0 4px #000,0 0 0 5px var(--mag)}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{background:none;border:0;color:var(--mut);font:500 15px "DM Sans",sans-serif;padding:8px 14px;border-radius:99px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--mag);color:var(--ink);font-weight:700}
+main{max-width:1100px;margin:auto;padding:24px 20px 60px}
+h2{font-size:24px;margin-bottom:16px}
+.btn{font:700 14px "DM Sans",sans-serif;padding:10px 18px;border-radius:99px;border:2px solid var(--mag);background:var(--mag);color:var(--ink);cursor:pointer}
+.btn.ghost{background:none;color:var(--tx);border-color:var(--line)}
+.btn:hover{border-color:var(--mag2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mag2);outline-offset:2px}
+input,select{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:400 15px "DM Sans",sans-serif}
+label{display:block;color:var(--mut);font-size:13px;margin-bottom:5px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:20px}
+.login{max-width:360px;margin:12vh auto;padding:0 20px}
+.login h1{font-size:26px;margin-bottom:18px}
+.err{color:var(--mag2);min-height:22px;margin:10px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.stats div{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stats b{display:block;font:700 22px Unbounded,sans-serif;color:var(--mag)}
+.stats span{color:var(--mut);font-size:13px}
+.tool{display:flex;gap:12px;align-items:end;margin-bottom:14px;flex-wrap:wrap}
+.tool>div{min-width:200px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td small{color:var(--mut)}
+td a{color:var(--mag2)}
+td select{padding:6px 8px;min-width:150px}
+.x{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:4px 10px;cursor:pointer}
+.x:hover{border-color:var(--mag);color:var(--mag2)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;margin-bottom:18px}
+.empty{color:var(--mut);padding:16px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--mag);color:var(--ink);padding:10px 20px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="login" id="login">
+  <h1>Painel da gráfica</h1>
+  <div class="card">
+    <label for="pw">Senha de acesso</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" id="enter">Entrar</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div class="bar">
+    <span class="logo"><i></i>Magenta Visual</span>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="orc" aria-selected="true">Orçamentos</button>
+      <button role="tab" data-t="cli" aria-selected="false">Clientes</button>
+      <button class="x" id="out" style="margin-left:8px">Sair</button>
+    </div>
+  </div>
+  <main>
+    <section id="orc">
+      <h2>Orçamentos e pedidos</h2>
+      <div class="stats" id="stats"></div>
+      <div class="tool"><div><label for="fil">Filtrar por status</label><select id="fil"></select></div><button class="btn ghost" id="ref">Atualizar</button></div>
+      <div class="wrap" id="oList"></div>
+    </section>
+    <section id="cli" hidden>
+      <h2>Clientes</h2>
+      <div class="form card">
+        <div><label for="cN">Nome ou empresa</label><input id="cN" maxlength="80"></div>
+        <div><label for="cT">Telefone</label><input id="cT" type="tel" maxlength="25"></div>
+        <div><label for="cE">E-mail</label><input id="cE" type="email" maxlength="80"></div>
+        <button class="btn" id="cAdd">Adicionar cliente</button>
+      </div>
+      <div class="wrap" id="cList"></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var brl=function(n){return Number(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})};
+var ST=[["novo","Novo"],["em_producao","Em produção"],["pronto","Pronto"],["entregue","Entregue"],["cancelado","Cancelado"]];
+var pass="";try{pass=sessionStorage.getItem("mv-pass")||""}catch(e){}
+var orcs=[],clis=[],tt;
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},2200)}
+function api(m,p,b){return fetch("/api/"+p,{method:m,headers:{"Content-Type":"application/json","Authorization":"Bearer "+pass},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(r.status===401){throw new Error("401")}if(!r.ok)throw new Error(d.erro||"Falha na requisição");return d})})}
+function date(s){return s?s.slice(8,10)+"/"+s.slice(5,7):""}
+function wpp(t){var d=String(t).replace(/\D/g,"");if(d.length<=11)d="55"+d;return "https://wa.me/"+d}
+
+function logout(){pass="";try{sessionStorage.removeItem("mv-pass")}catch(e){}$("app").hidden=true;$("login").hidden=false}
+function enter(){pass=$("pw").value;$("err").textContent="";
+api("GET","clientes").then(function(d){try{sessionStorage.setItem("mv-pass",pass)}catch(e){}clis=d;$("login").hidden=true;$("app").hidden=false;$("pw").value="";loadO();drawC()})
+.catch(function(e){pass="";$("err").textContent=e.message==="401"?"Senha incorreta.":"Não foi possível conectar: "+e.message})}
+$("enter").onclick=enter;$("pw").addEventListener("keydown",function(e){if(e.key==="Enter")enter()});$("out").onclick=logout;
+
+[].forEach.call(document.querySelectorAll("[data-t]"),function(b){b.onclick=function(){
+[].forEach.call(document.querySelectorAll("[data-t]"),function(x){x.setAttribute("aria-selected",x===b)});
+$("orc").hidden=b.dataset.t!=="orc";$("cli").hidden=b.dataset.t!=="cli";if(b.dataset.t==="cli")loadC()}});
+
+function fail(e){if(e.message==="401"){logout();$("err").textContent="Sessão expirada. Entre novamente."}else toast(e.message)}
+
+/* orçamentos */
+$("fil").innerHTML='<option value="">Todos</option>'+ST.map(function(s){return '<option value="'+s[0]+'">'+s[1]+'</option>'}).join("");
+$("fil").onchange=drawO;$("ref").onclick=loadO;
+function loadO(){api("GET","orcamentos").then(function(d){orcs=d;drawO()}).catch(fail)}
+function drawO(){
+var n=function(s){return orcs.filter(function(o){return o.status===s}).length};
+var aberto=orcs.filter(function(o){return["novo","em_producao","pronto"].indexOf(o.status)>-1}).reduce(function(a,o){return a+Number(o.total)},0);
+$("stats").innerHTML='<div><b>'+n("novo")+'</b><span>Novos</span></div><div><b>'+n("em_producao")+'</b><span>Em produção</span></div><div><b>'+n("pronto")+'</b><span>Prontos para retirada</span></div><div><b>'+brl(aberto)+'</b><span>Valor em aberto</span></div>';
+var f=$("fil").value,l=orcs.filter(function(o){return!f||o.status===f});
+$("oList").innerHTML=l.length?'<table><tr><th>Data</th><th>Cliente</th><th>Serviço</th><th>Medidas</th><th>Total</th><th>Status</th><th></th></tr>'+l.map(function(o){
+return '<tr><td>'+date(o.criado_em)+'<br><small>#'+o.id+'</small></td><td><b>'+esc(o.cliente_nome)+'</b><br><a href="'+wpp(o.telefone)+'" target="_blank" rel="noopener">'+esc(o.telefone)+'</a></td><td>'+esc(o.servico)+'<br><small>'+esc(o.acabamento)+(o.instalacao?", com instalação":"")+'</small></td><td>'+o.largura+' x '+o.altura+' m<br><small>'+o.quantidade+' un.</small></td><td><b>'+brl(o.total)+'</b></td><td><select data-id="'+o.id+'" aria-label="Status do orçamento '+o.id+'">'+ST.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===o.status?" selected":"")+'>'+s[1]+'</option>'}).join("")+'</select></td><td><button class="x" data-del="'+o.id+'">Excluir</button></td></tr>'}).join("")+'</table>':'<p class="empty">Nenhum orçamento por aqui. Quando um cliente enviar pelo site, ele aparece nesta lista.</p>';
+[].forEach.call($("oList").querySelectorAll("select[data-id]"),function(s){s.onchange=function(){api("PATCH","orcamentos?id="+s.dataset.id,{status:s.value}).then(function(){orcs.forEach(function(o){if(String(o.id)===s.dataset.id)o.status=s.value});drawO();toast("Status atualizado")}).catch(fail)}});
+[].forEach.call($("oList").querySelectorAll("[data-del]"),function(b){b.onclick=function(){if(!confirm("Excluir o orçamento #"+b.dataset.del+"?"))return;api("DELETE","orcamentos?id="+b.dataset.del).then(function(){loadO();toast("Orçamento excluído")}).catch(fail)}})}
+
+/* clientes */
+function loadC(){api("GET","clientes").then(function(d){clis=d;drawC()}).catch(fail)}
+function drawC(){
+$("cList").innerHTML=clis.length?'<table><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Desde</th><th></th></tr>'+clis.map(function(c){return '<tr><td><b>'+esc(c.nome)+'</b></td><td>'+(c.telefone?'<a href="'+wpp(c.telefone)+'" target="_blank" rel="noopener">'+esc(c.telefone)+'</a>':"–")+'</td><td>'+esc(c.email||"–")+'</td><td>'+date(c.criado_em)+'</td><td><button class="x" data-dc="'+c.id+'">Remover</button></td></tr>'}).join("")+'</table>':'<p class="empty">Nenhum cliente cadastrado. Adicione um acima ou aguarde o primeiro orçamento do site.</p>';
+[].forEach.call($("cList").querySelectorAll("[data-dc]"),function(b){b.onclick=function(){if(!confirm("Remover este cliente?"))return;api("DELETE","clientes?id="+b.dataset.dc).then(function(){loadC();toast("Cliente removido")}).catch(fail)}})}
+$("cAdd").onclick=function(){var n=$("cN").value.trim();if(!n){toast("Digite o nome do cliente");return}
+api("POST","clientes",{nome:n,telefone:$("cT").value.trim(),email:$("cE").value.trim()}).then(function(){["cN","cT","cE"].forEach(function(i){$(i).value=""});loadC();toast("Cliente adicionado")}).catch(fail)};
+
+if(pass){$("pw").value=pass;enter()}
+})();
+</script>
+</body>
+</html>
