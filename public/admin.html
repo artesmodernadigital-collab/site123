@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Painel – Magenta Visual</title>
+<title>Painel – Moderna Digital</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#000;--surf:#120a10;--surf2:#1c1019;--line:#341a2e;--tx:#f6eef4;--mut:#a893a3;--mag:#ff1fa8;--mag2:#ff6ccb;--ink:#000}
@@ -49,12 +49,28 @@ td select{padding:6px 8px;min-width:150px}
 .empty{color:var(--mut);padding:16px 0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--mag);color:var(--ink);padding:10px 20px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s}
 .toast.on{opacity:1}
+h3{font:700 15px Unbounded,sans-serif;margin:0 0 12px}
+input[type=checkbox]{width:auto;accent-color:var(--mag)}
+td input[type=date]{width:150px;padding:6px 8px;margin-bottom:4px}
+.tabs{overflow-x:auto;max-width:100%}
+.cols{display:grid;grid-template-columns:1fr 1.4fr;gap:16px}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.bar-r{display:grid;grid-template-columns:110px 1fr 30px;gap:10px;align-items:center;margin-bottom:10px;font-size:14px}
+.bar-r i{display:block;height:10px;border-radius:99px;background:var(--mag)}
+.pill{display:inline-block;background:var(--surf2);border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:12px;white-space:nowrap}
+.pill.late{background:var(--mag);color:#000;border-color:var(--mag);font-weight:700}
+.pill.soon{border-color:var(--mag2);color:var(--mag2)}
+.item{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item small{color:var(--mut)}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:grid;place-items:center;z-index:9;padding:20px}
+.modal .card{max-width:420px;width:100%;text-align:center}
+.modal video{width:100%;border-radius:10px;background:#000;transform:scaleX(-1)}
 </style>
 </head>
 <body>
-
 <div class="login" id="login">
-  <h1>Painel da gráfica</h1>
+  <h1>Moderna Digital</h1>
   <div class="card">
     <label for="pw">Senha de acesso</label>
     <input id="pw" type="password" autocomplete="current-password">
@@ -64,84 +80,223 @@ td select{padding:6px 8px;min-width:150px}
 </div>
 
 <div id="app" hidden>
-  <div class="bar">
-    <span class="logo"><i></i>Magenta Visual</span>
-    <div class="tabs" role="tablist">
-      <button role="tab" data-t="orc" aria-selected="true">Orçamentos</button>
-      <button role="tab" data-t="cli" aria-selected="false">Clientes</button>
-      <button class="x" id="out" style="margin-left:8px">Sair</button>
+<div class="bar"><span class="logo"><i></i>Moderna Digital</span><div class="tabs" id="tabs" role="tablist"></div></div>
+<main>
+
+<section id="t-dash">
+  <h2>Resumo da produção</h2>
+  <div class="stats" id="stats"></div>
+  <div class="cols">
+    <div class="card"><h3>Produção por etapa</h3><div id="bars"></div></div>
+    <div class="card"><h3>Para entregar</h3><div id="ent"></div></div>
+  </div>
+</section>
+
+<section id="t-ped" hidden>
+  <h2>Pedidos</h2>
+  <div class="card" style="margin-bottom:18px"><h3>Abrir pedido</h3>
+    <div class="form">
+      <div><label for="pC">Cliente</label><select id="pC"></select></div>
+      <div><label for="pS">Serviço</label><select id="pS"></select></div>
+      <div><label for="pW">Largura (m)</label><input id="pW" type="number" min="0.1" step="0.05" value="1"></div>
+      <div><label for="pH">Altura (m)</label><input id="pH" type="number" min="0.1" step="0.05" value="1"></div>
+      <div><label for="pQ">Quantidade</label><input id="pQ" type="number" min="1" step="1" value="1"></div>
+      <div><label for="pA">Acabamento</label><select id="pA"><option value="padrao">Padrão</option><option value="laminado">Laminação fosca</option><option value="urgente">Urgente 24 h</option></select></div>
+      <div><label for="pP">Prazo de entrega</label><input id="pP" type="date"></div>
+      <div><label><input type="checkbox" id="pI"> Com instalação</label></div>
+      <button class="btn" id="pAdd">Abrir pedido</button>
     </div>
   </div>
-  <main>
-    <section id="orc">
-      <h2>Orçamentos e pedidos</h2>
-      <div class="stats" id="stats"></div>
-      <div class="tool"><div><label for="fil">Filtrar por status</label><select id="fil"></select></div><button class="btn ghost" id="ref">Atualizar</button></div>
-      <div class="wrap" id="oList"></div>
-    </section>
-    <section id="cli" hidden>
-      <h2>Clientes</h2>
-      <div class="form card">
-        <div><label for="cN">Nome ou empresa</label><input id="cN" maxlength="80"></div>
-        <div><label for="cT">Telefone</label><input id="cT" type="tel" maxlength="25"></div>
-        <div><label for="cE">E-mail</label><input id="cE" type="email" maxlength="80"></div>
-        <button class="btn" id="cAdd">Adicionar cliente</button>
-      </div>
-      <div class="wrap" id="cList"></div>
-    </section>
-  </main>
+  <div class="tool"><div><label for="fil">Filtrar por status</label><select id="fil"></select></div></div>
+  <div class="wrap" id="oList"></div>
+</section>
+
+<section id="t-cli" hidden>
+  <h2>Clientes</h2>
+  <div class="card" style="margin-bottom:18px"><h3>Registrar cliente</h3>
+    <div class="form">
+      <div><label for="cN">Nome ou empresa</label><input id="cN" maxlength="80"></div>
+      <div><label for="cD">CPF ou CNPJ</label><input id="cD" maxlength="20"></div>
+      <div><label for="cT">Telefone</label><input id="cT" type="tel" maxlength="25"></div>
+      <div><label for="cE">E-mail</label><input id="cE" type="email" maxlength="80"></div>
+      <div><label for="cA">Endereço</label><input id="cA" maxlength="120"></div>
+      <button class="btn" id="cAdd">Registrar cliente</button>
+    </div>
+  </div>
+  <div class="tool"><div><label for="cS">Buscar cliente</label><input id="cS" placeholder="Digite um nome"></div></div>
+  <div class="wrap" id="cList"></div>
+</section>
+
+<section id="t-doc" hidden>
+  <h2>Documentos</h2>
+  <div class="card" style="margin-bottom:18px"><h3>Enviar documento</h3>
+    <div class="form">
+      <div><label for="dF">Arquivo (até 2,5 MB)</label><input id="dF" type="file"></div>
+      <div><label for="dK">Categoria</label><select id="dK"><option>Contrato</option><option>Arte</option><option>Nota fiscal</option><option>Comprovante</option><option>Outro</option></select></div>
+      <div><label for="dC">Cliente</label><select id="dC"></select></div>
+      <button class="btn" id="dAdd">Enviar documento</button>
+    </div>
+  </div>
+  <div class="wrap" id="dList"></div>
+</section>
+
+<section id="t-pon" hidden>
+  <h2>Folha de ponto</h2>
+  <div class="card" style="margin-bottom:18px"><h3>Registrar ponto com selfie</h3>
+    <div class="form"><div><label for="pF">Nome do funcionário</label><input id="pF" maxlength="60" autocomplete="name"></div></div>
+    <div class="opts" id="pBtns"></div>
+  </div>
+  <div class="wrap" id="pList"></div>
+</section>
+
+</main>
 </div>
+
+<div class="modal" id="cam" hidden><div class="card">
+  <h3 id="camT"></h3>
+  <video id="vid" autoplay playsinline muted></video>
+  <p class="empty">Olhe para a câmera e tire a foto para registrar.</p>
+  <div class="opts" style="justify-content:center"><button class="btn" id="snap">Tirar foto e registrar</button><button class="btn ghost" id="camX">Cancelar</button></div>
+</div></div>
+<div class="modal" id="vis" hidden><div class="card">
+  <img id="vImg" alt="Selfie do registro de ponto" style="width:100%;border-radius:10px">
+  <p><button class="btn ghost" id="visX">Fechar</button></p>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-(function(){
-var $=function(i){return document.getElementById(i)};
-var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var brl=function(n){return Number(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})};
-var ST=[["novo","Novo"],["em_producao","Em produção"],["pronto","Pronto"],["entregue","Entregue"],["cancelado","Cancelado"]];
-var pass="";try{pass=sessionStorage.getItem("mv-pass")||""}catch(e){}
-var orcs=[],clis=[],tt;
-function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},2200)}
-function api(m,p,b){return fetch("/api/"+p,{method:m,headers:{"Content-Type":"application/json","Authorization":"Bearer "+pass},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(r.status===401){throw new Error("401")}if(!r.ok)throw new Error(d.erro||"Falha na requisição");return d})})}
-function date(s){return s?s.slice(8,10)+"/"+s.slice(5,7):""}
-function wpp(t){var d=String(t).replace(/\D/g,"");if(d.length<=11)d="55"+d;return "https://wa.me/"+d}
+(()=>{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl=n=>Number(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const ST=[["novo","Novo"],["em_producao","Em produção"],["pronto","Pronto"],["entregue","Entregue"],["cancelado","Cancelado"]];
+const TP=[["entrada","Entrada"],["saida_almoco","Saída para almoço"],["volta_almoco","Volta do almoço"],["saida","Saída"]];
+const SV=["Banner em lona","Adesivo vinil","Fachada em ACM","Lona backlight","Envelopamento","Placa em PVC"];
+const T=[["dash","Dashboard"],["ped","Pedidos"],["cli","Clientes"],["doc","Documentos"],["pon","Ponto"]];
+let pass="",D={o:[],c:[],d:[],p:[]},tt,stream,tipo="";
+try{pass=sessionStorage.getItem("md-pass")||""}catch(e){}
 
-function logout(){pass="";try{sessionStorage.removeItem("mv-pass")}catch(e){}$("app").hidden=true;$("login").hidden=false}
-function enter(){pass=$("pw").value;$("err").textContent="";
-api("GET","clientes").then(function(d){try{sessionStorage.setItem("mv-pass",pass)}catch(e){}clis=d;$("login").hidden=true;$("app").hidden=false;$("pw").value="";loadO();drawC()})
-.catch(function(e){pass="";$("err").textContent=e.message==="401"?"Senha incorreta.":"Não foi possível conectar: "+e.message})}
-$("enter").onclick=enter;$("pw").addEventListener("keydown",function(e){if(e.key==="Enter")enter()});$("out").onclick=logout;
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2400)};
+const api=(m,p,b)=>fetch("/api/"+p,{method:m,headers:{"Content-Type":"application/json","Authorization":"Bearer "+pass},body:b?JSON.stringify(b):undefined}).then(r=>r.json().catch(()=>({})).then(d=>{if(r.status===401)throw new Error("401");if(!r.ok)throw new Error(d.erro||"Falha na requisição");return d}));
+const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fd=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):"–";
+const dt=s=>{const x=new Date(String(s).replace(" ","T").replace(/(\.\d{3})\d*/,"$1").replace(/\+00$/,"Z"));return isNaN(x)?s:x.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})};
+const dias=p=>Math.round((new Date(p+"T00:00:00")-new Date(hoje()+"T00:00:00"))/864e5);
+const wpp=t=>{let d=String(t).replace(/\D/g,"");if(d.length<=11)d="55"+d;return "https://wa.me/"+d};
+const lab=(l,v)=>(l.find(x=>x[0]===v)||[0,v])[1];
+const opt=(l,sel)=>l.map(x=>`<option value="${x[0]}"${x[0]===sel?" selected":""}>${esc(x[1])}</option>`).join("");
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.ceil(n/1024)+" KB";
+const badge=p=>{if(!p)return'<span class="pill">Sem prazo</span>';const d=dias(p);return d<0?`<span class="pill late">Atrasado ${-d} d</span>`:d===0?'<span class="pill soon">Entrega hoje</span>':`<span class="pill${d<=3?" soon":""}">Em ${d} d</span>`};
+const tabela=(h,rows,vazio)=>rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.join("")}</table>`:`<p class="empty">${vazio}</p>`;
 
-[].forEach.call(document.querySelectorAll("[data-t]"),function(b){b.onclick=function(){
-[].forEach.call(document.querySelectorAll("[data-t]"),function(x){x.setAttribute("aria-selected",x===b)});
-$("orc").hidden=b.dataset.t!=="orc";$("cli").hidden=b.dataset.t!=="cli";if(b.dataset.t==="cli")loadC()}});
+const drawDash=()=>{
+  const n=s=>D.o.filter(o=>o.status===s).length;
+  const prod=D.o.filter(o=>["em_producao","pronto"].includes(o.status));
+  const atras=prod.filter(o=>o.prazo&&dias(o.prazo)<0).length;
+  const sem=prod.filter(o=>o.prazo&&dias(o.prazo)>=0&&dias(o.prazo)<=7).length;
+  const aberto=D.o.filter(o=>["novo","em_producao","pronto"].includes(o.status)).reduce((a,o)=>a+Number(o.total),0);
+  $("stats").innerHTML=[[n("novo"),"Orçamentos novos"],[n("em_producao"),"Em produção"],[n("pronto"),"Prontos para retirada"],[atras,"Entregas atrasadas"],[sem,"Entregas em 7 dias"],[brl(aberto),"Valor em aberto"]].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+  const mx=Math.max(1,...ST.map(s=>n(s[0])));
+  $("bars").innerHTML=ST.map(s=>`<div class="bar-r"><span>${s[1]}</span><i style="width:${n(s[0])/mx*100}%"></i><b>${n(s[0])}</b></div>`).join("");
+  const l=prod.slice().sort((a,b)=>(a.prazo||"9")>(b.prazo||"9")?1:-1).slice(0,10);
+  $("ent").innerHTML=l.length?l.map(o=>`<div class="item"><span><b>${esc(o.cliente_nome)}</b><br><small>${esc(o.servico)} · ${fd(o.prazo)}</small></span><span>${badge(o.prazo)}</span></div>`).join(""):'<p class="empty">Nenhum pedido em produção no momento.</p>';
+};
+const drawO=()=>{
+  const f=$("fil").value,l=D.o.filter(o=>!f||o.status===f);
+  $("oList").innerHTML=tabela(["Cliente","Serviço","Total","Prazo","Status",""],l.map(o=>`<tr><td><b>${esc(o.cliente_nome)}</b><br><a href="${wpp(o.telefone)}" target="_blank" rel="noopener">${esc(o.telefone)}</a></td><td>${esc(o.servico)}<br><small>${o.largura} x ${o.altura} m · ${o.quantidade} un.${o.instalacao?" · instalação":""}</small></td><td><b>${brl(o.total)}</b></td><td><input type="date" value="${o.prazo||""}" data-pz="${o.id}" aria-label="Prazo do pedido ${o.id}"><br>${["em_producao","pronto"].includes(o.status)?badge(o.prazo):""}</td><td><select data-st="${o.id}" aria-label="Status do pedido ${o.id}">${opt(ST,o.status)}</select></td><td><button class="x" data-a="delo" data-i="${o.id}">Excluir</button></td></tr>`),"Nenhum pedido ainda. Abra um pedido acima ou aguarde orçamentos do site.");
+};
+const drawC=()=>{
+  const f=$("cS").value.toLowerCase();
+  $("cList").innerHTML=tabela(["Nome","Documento","Contato","Endereço",""],D.c.filter(c=>c.nome.toLowerCase().includes(f)).map(c=>`<tr><td><b>${esc(c.nome)}</b></td><td>${esc(c.documento||"–")}</td><td>${c.telefone?`<a href="${wpp(c.telefone)}" target="_blank" rel="noopener">${esc(c.telefone)}</a>`:"–"}<br><small>${esc(c.email||"")}</small></td><td>${esc(c.endereco||"–")}</td><td><button class="x" data-a="delc" data-i="${c.id}">Remover</button></td></tr>`),"Nenhum cliente encontrado. Registre o primeiro acima.");
+};
+const drawD=()=>{
+  $("dList").innerHTML=tabela(["Documento","Categoria","Cliente","Tamanho","Enviado em",""],D.d.map(d=>`<tr><td><b>${esc(d.nome)}</b></td><td>${esc(d.categoria||"–")}</td><td>${esc(d.cliente||"–")}</td><td>${kb(d.tamanho||0)}</td><td>${dt(d.criado_em)}</td><td><button class="x" data-a="baixar" data-i="${d.id}">Baixar</button> <button class="x" data-a="deld" data-i="${d.id}">Excluir</button></td></tr>`),"Nenhum documento enviado ainda.");
+};
+const drawP=()=>{
+  $("pList").innerHTML=tabela(["Data e hora","Funcionário","Registro","Selfie"],D.p.map(p=>`<tr><td>${dt(p.criado_em)}</td><td><b>${esc(p.funcionario)}</b></td><td>${lab(TP,p.tipo)}</td><td>${p.tem_selfie?`<button class="x" data-a="ver" data-i="${p.id}">Ver selfie</button>`:"–"}</td></tr>`),"Nenhum ponto registrado ainda.");
+};
+const drawSel=()=>{
+  const a=$("pC").value,b=$("dC").value;
+  $("pC").innerHTML=D.c.length?opt(D.c.map((c,i)=>[String(i),c.nome])):'<option value="">Cadastre um cliente</option>';
+  $("dC").innerHTML='<option value="">Sem cliente</option>'+D.c.map(c=>`<option>${esc(c.nome)}</option>`).join("");
+  if(a)$("pC").value=a;if(b)$("dC").value=b;
+};
+const drawAll=()=>{drawDash();drawO();drawC();drawD();drawP();drawSel()};
+const g=p=>api("GET",p).catch(e=>{if(e.message==="401")throw e;return[]});
+const logout=()=>{pass="";try{sessionStorage.removeItem("md-pass")}catch(e){}$("app").hidden=true;$("login").hidden=false};
+const fail=e=>{if(e.message==="401"){logout();$("err").textContent="Sessão expirada. Entre novamente."}else toast(e.message)};
+const load=()=>Promise.all([g("orcamentos"),g("clientes"),g("documentos"),g("ponto")]).then(([o,c,d,p])=>{D={o,c,d,p};drawAll()}).catch(fail);
+const enter=()=>{pass=$("pw").value;$("err").textContent="";api("GET","clientes").then(()=>{try{sessionStorage.setItem("md-pass",pass)}catch(e){}$("login").hidden=true;$("app").hidden=false;$("pw").value="";load()}).catch(e=>{pass="";$("err").textContent=e.message==="401"?"Senha incorreta.":"Não foi possível conectar: "+e.message})};
 
-function fail(e){if(e.message==="401"){logout();$("err").textContent="Sessão expirada. Entre novamente."}else toast(e.message)}
+const fechaCam=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("cam").hidden=true};
+const act={
+  delo:i=>confirm("Excluir o pedido #"+i+"?")&&api("DELETE","orcamentos?id="+i).then(()=>{toast("Pedido excluído");load()}).catch(fail),
+  delc:i=>confirm("Remover este cliente?")&&api("DELETE","clientes?id="+i).then(()=>{toast("Cliente removido");load()}).catch(fail),
+  deld:i=>confirm("Excluir este documento?")&&api("DELETE","documentos?id="+i).then(()=>{toast("Documento excluído");load()}).catch(fail),
+  baixar:i=>api("GET","documentos?id="+i).then(r=>{const a=document.createElement("a");a.href=r[0].dados;a.download=r[0].nome;a.click()}).catch(fail),
+  ver:i=>api("GET","ponto?id="+i).then(r=>{$("vImg").src=r[0].selfie;$("vis").hidden=false}).catch(fail),
+  ponto:t=>{
+    if(!$("pF").value.trim()){toast("Digite o nome do funcionário");return}
+    if(!navigator.mediaDevices){toast("Este navegador não permite usar a câmera");return}
+    try{localStorage.setItem("md-func",$("pF").value.trim())}catch(e){}
+    tipo=t;$("camT").textContent=lab(TP,t);$("cam").hidden=false;
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false}).then(s=>{stream=s;$("vid").srcObject=s}).catch(()=>{fechaCam();toast("Permita o acesso à câmera para registrar o ponto")});
+  }
+};
 
-/* orçamentos */
-$("fil").innerHTML='<option value="">Todos</option>'+ST.map(function(s){return '<option value="'+s[0]+'">'+s[1]+'</option>'}).join("");
-$("fil").onchange=drawO;$("ref").onclick=loadO;
-function loadO(){api("GET","orcamentos").then(function(d){orcs=d;drawO()}).catch(fail)}
-function drawO(){
-var n=function(s){return orcs.filter(function(o){return o.status===s}).length};
-var aberto=orcs.filter(function(o){return["novo","em_producao","pronto"].indexOf(o.status)>-1}).reduce(function(a,o){return a+Number(o.total)},0);
-$("stats").innerHTML='<div><b>'+n("novo")+'</b><span>Novos</span></div><div><b>'+n("em_producao")+'</b><span>Em produção</span></div><div><b>'+n("pronto")+'</b><span>Prontos para retirada</span></div><div><b>'+brl(aberto)+'</b><span>Valor em aberto</span></div>';
-var f=$("fil").value,l=orcs.filter(function(o){return!f||o.status===f});
-$("oList").innerHTML=l.length?'<table><tr><th>Data</th><th>Cliente</th><th>Serviço</th><th>Medidas</th><th>Total</th><th>Status</th><th></th></tr>'+l.map(function(o){
-return '<tr><td>'+date(o.criado_em)+'<br><small>#'+o.id+'</small></td><td><b>'+esc(o.cliente_nome)+'</b><br><a href="'+wpp(o.telefone)+'" target="_blank" rel="noopener">'+esc(o.telefone)+'</a></td><td>'+esc(o.servico)+'<br><small>'+esc(o.acabamento)+(o.instalacao?", com instalação":"")+'</small></td><td>'+o.largura+' x '+o.altura+' m<br><small>'+o.quantidade+' un.</small></td><td><b>'+brl(o.total)+'</b></td><td><select data-id="'+o.id+'" aria-label="Status do orçamento '+o.id+'">'+ST.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===o.status?" selected":"")+'>'+s[1]+'</option>'}).join("")+'</select></td><td><button class="x" data-del="'+o.id+'">Excluir</button></td></tr>'}).join("")+'</table>':'<p class="empty">Nenhum orçamento por aqui. Quando um cliente enviar pelo site, ele aparece nesta lista.</p>';
-[].forEach.call($("oList").querySelectorAll("select[data-id]"),function(s){s.onchange=function(){api("PATCH","orcamentos?id="+s.dataset.id,{status:s.value}).then(function(){orcs.forEach(function(o){if(String(o.id)===s.dataset.id)o.status=s.value});drawO();toast("Status atualizado")}).catch(fail)}});
-[].forEach.call($("oList").querySelectorAll("[data-del]"),function(b){b.onclick=function(){if(!confirm("Excluir o orçamento #"+b.dataset.del+"?"))return;api("DELETE","orcamentos?id="+b.dataset.del).then(function(){loadO();toast("Orçamento excluído")}).catch(fail)}})}
+document.addEventListener("click",e=>{
+  if(e.target.id==="out")return logout();
+  const tb=e.target.closest("[data-tab]");
+  if(tb){document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b===tb));T.forEach(t=>$("t-"+t[0]).hidden=t[0]!==tb.dataset.tab);return}
+  const b=e.target.closest("[data-a]");if(b&&act[b.dataset.a])act[b.dataset.a](b.dataset.i);
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.st)api("PATCH","orcamentos?id="+t.dataset.st,{status:t.value}).then(()=>{toast("Status atualizado");load()}).catch(fail);
+  else if(t.dataset.pz!==undefined)api("PATCH","orcamentos?id="+t.dataset.pz,{prazo:t.value}).then(()=>{toast("Prazo atualizado");load()}).catch(fail);
+});
 
-/* clientes */
-function loadC(){api("GET","clientes").then(function(d){clis=d;drawC()}).catch(fail)}
-function drawC(){
-$("cList").innerHTML=clis.length?'<table><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Desde</th><th></th></tr>'+clis.map(function(c){return '<tr><td><b>'+esc(c.nome)+'</b></td><td>'+(c.telefone?'<a href="'+wpp(c.telefone)+'" target="_blank" rel="noopener">'+esc(c.telefone)+'</a>':"–")+'</td><td>'+esc(c.email||"–")+'</td><td>'+date(c.criado_em)+'</td><td><button class="x" data-dc="'+c.id+'">Remover</button></td></tr>'}).join("")+'</table>':'<p class="empty">Nenhum cliente cadastrado. Adicione um acima ou aguarde o primeiro orçamento do site.</p>';
-[].forEach.call($("cList").querySelectorAll("[data-dc]"),function(b){b.onclick=function(){if(!confirm("Remover este cliente?"))return;api("DELETE","clientes?id="+b.dataset.dc).then(function(){loadC();toast("Cliente removido")}).catch(fail)}})}
-$("cAdd").onclick=function(){var n=$("cN").value.trim();if(!n){toast("Digite o nome do cliente");return}
-api("POST","clientes",{nome:n,telefone:$("cT").value.trim(),email:$("cE").value.trim()}).then(function(){["cN","cT","cE"].forEach(function(i){$(i).value=""});loadC();toast("Cliente adicionado")}).catch(fail)};
+$("pAdd").onclick=()=>{
+  const c=D.c[$("pC").value];
+  if(!c){toast("Cadastre um cliente primeiro");return}
+  if(!$("pP").value){toast("Defina o prazo de entrega");return}
+  if((c.telefone||"").length<8){toast("Este cliente está sem telefone. Atualize o cadastro.");return}
+  api("POST","orcamentos",{nome:c.nome,telefone:c.telefone,email:c.email||"",servico:$("pS").value,largura:+$("pW").value,altura:+$("pH").value,quantidade:+$("pQ").value,acabamento:$("pA").value,instalacao:$("pI").checked,prazo:$("pP").value})
+  .then(r=>api("PATCH","orcamentos?id="+r.id,{status:"em_producao"}).then(()=>r))
+  .then(r=>{toast("Pedido aberto: "+brl(r.total));load()}).catch(fail);
+};
+$("cAdd").onclick=()=>{
+  const n=$("cN").value.trim();if(!n){toast("Digite o nome do cliente");return}
+  api("POST","clientes",{nome:n,documento:$("cD").value.trim(),telefone:$("cT").value.trim(),email:$("cE").value.trim(),endereco:$("cA").value.trim()}).then(()=>{["cN","cD","cT","cE","cA"].forEach(i=>$(i).value="");toast("Cliente registrado");load()}).catch(fail);
+};
+$("dAdd").onclick=()=>{
+  const f=$("dF").files[0];
+  if(!f){toast("Escolha um arquivo");return}
+  if(f.size>2.5*1024*1024){toast("O arquivo passa de 2,5 MB");return}
+  const r=new FileReader();
+  r.onload=()=>api("POST","documentos",{nome:f.name,categoria:$("dK").value,cliente:$("dC").value,mime:f.type||"application/octet-stream",tamanho:f.size,dados:r.result}).then(()=>{$("dF").value="";toast("Documento salvo");load()}).catch(fail);
+  r.readAsDataURL(f);
+};
+$("snap").onclick=()=>{
+  const v=$("vid");if(!v.videoWidth){toast("Aguarde a câmera abrir");return}
+  const c=document.createElement("canvas");c.width=320;c.height=Math.round(320*v.videoHeight/v.videoWidth);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  const img=c.toDataURL("image/jpeg",.6);fechaCam();
+  api("POST","ponto",{funcionario:$("pF").value.trim(),tipo:tipo,selfie:img}).then(()=>{toast("Ponto registrado: "+lab(TP,tipo));load()}).catch(fail);
+};
+$("camX").onclick=fechaCam;$("visX").onclick=()=>{$("vis").hidden=true};
+$("fil").onchange=drawO;$("cS").oninput=drawC;
 
+$("tabs").innerHTML=T.map((t,i)=>`<button role="tab" data-tab="${t[0]}" aria-selected="${i===0}">${t[1]}</button>`).join("")+'<button class="x" id="out">Sair</button>';
+$("pS").innerHTML=SV.map(s=>`<option>${s}</option>`).join("");
+$("fil").innerHTML='<option value="">Todos</option>'+opt(ST);
+$("pBtns").innerHTML=TP.map(t=>`<button class="btn" data-a="ponto" data-i="${t[0]}">${t[1]}</button>`).join("");
+$("pP").min=hoje();
+try{$("pF").value=localStorage.getItem("md-func")||""}catch(e){}
+$("enter").onclick=enter;$("pw").onkeydown=e=>{if(e.key==="Enter")enter()};
 if(pass){$("pw").value=pass;enter()}
 })();
 </script>
+
 </body>
 </html>
