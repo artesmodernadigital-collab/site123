@@ -1,15 +1,13 @@
-Clientes
- · RS
 use common::{falha, is_admin, json_res, nao_autorizado, query_param, sql};
 use serde::Deserialize;
 use serde_json::json;
 use vercel_runtime::{run, Body, Error, Request, RequestPayloadExt, Response, StatusCode};
- 
+
 #[tokio::main]
 async fn main() -> Result<(), Error> {
     run(handler).await
 }
- 
+
 #[derive(Deserialize)]
 struct Novo {
     nome: String,
@@ -18,7 +16,7 @@ struct Novo {
     documento: Option<String>,
     endereco: Option<String>,
 }
- 
+
 pub async fn handler(req: Request) -> Result<Response<Body>, Error> {
     if !is_admin(&req) {
         return nao_autorizado();
@@ -30,15 +28,15 @@ pub async fn handler(req: Request) -> Result<Response<Body>, Error> {
         _ => json_res(StatusCode::METHOD_NOT_ALLOWED, json!({ "erro": "Método não permitido" })),
     }
 }
- 
+
 fn invalido(msg: &str) -> Result<Response<Body>, Error> {
     json_res(StatusCode::BAD_REQUEST, json!({ "erro": msg }))
 }
- 
+
 fn corta(s: Option<String>, n: usize) -> String {
     s.unwrap_or_default().trim().chars().take(n).collect()
 }
- 
+
 async fn listar() -> Result<Response<Body>, Error> {
     let q = "SELECT id, nome, telefone, email, documento, endereco, criado_em::text AS criado_em FROM clientes ORDER BY id DESC LIMIT 1000";
     match sql(q, vec![]).await {
@@ -46,7 +44,7 @@ async fn listar() -> Result<Response<Body>, Error> {
         Err(e) => falha(e),
     }
 }
- 
+
 async fn criar(req: Request) -> Result<Response<Body>, Error> {
     let n: Novo = match req.payload::<Novo>() {
         Ok(Some(n)) if !n.nome.trim().is_empty() && n.nome.chars().count() <= 80 => n,
@@ -66,7 +64,7 @@ async fn criar(req: Request) -> Result<Response<Body>, Error> {
         Err(e) => falha(e),
     }
 }
- 
+
 async fn apagar(req: Request) -> Result<Response<Body>, Error> {
     let id = match query_param(&req, "id").and_then(|v| v.parse::<i32>().ok()) {
         Some(i) => i,
@@ -77,4 +75,3 @@ async fn apagar(req: Request) -> Result<Response<Body>, Error> {
         Err(e) => falha(e),
     }
 }
- 
