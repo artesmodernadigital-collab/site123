@@ -24,7 +24,7 @@ name = "cliente"
 path = "api/cliente.rs"
 
 [[bin]]
-name = "ponto."
+name = "ponto"
 path = "api/ponto.rs"
 
 [[bin]]
