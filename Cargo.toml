@@ -20,11 +20,11 @@ name = "orcamentos"
 path = "api/orcamentos.rs"
 
 [[bin]]
-name = "clientes"
-path = "api/clientes.rs"
+name = "cliente"
+path = "api/cliente.rs"
 
 [[bin]]
-name = "ponto"
+name = "ponto."
 path = "api/ponto.rs"
 
 [[bin]]
