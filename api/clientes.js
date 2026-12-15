@@ -1,27 +1,49 @@
-const { db, route, admin, body, str, idParam, bad } = require("./_lib");
+import { db, json, bad, requireAuth, parseBody, sanitize } from './_lib.js';
 
-module.exports = route(async (req, res) => {
-  admin(req);
-  const m = req.method;
-  if (m === "GET") {
-    const rows = await db(
-      "SELECT id, nome, telefone, email, documento, endereco, criado_em::text AS criado_em FROM clientes ORDER BY id DESC LIMIT 1000"
-    );
-    return res.status(200).json(rows);
+export default async function handler(req, res) {
+  const user = await requireAuth(req, res);
+  if (!user) return;
+  const sql = db();
+
+  if (req.method === 'GET') {
+    const rows = await sql`select * from clientes order by nome asc`;
+    return json(res, 200, rows);
   }
-  if (m === "POST") {
-    const b = body(req);
-    const nome = str(b.nome, 80);
-    if (!nome) bad("Informe o nome do cliente");
-    const rows = await db(
-      "INSERT INTO clientes (nome, telefone, email, documento, endereco) VALUES ($1::text, $2::text, $3::text, $4::text, $5::text) RETURNING id",
-      [nome, str(b.telefone, 25), str(b.email, 80), str(b.documento, 20), str(b.endereco, 120)]
-    );
-    return res.status(201).json({ id: rows[0].id });
+
+  if (req.method === 'POST') {
+    const b = parseBody(req);
+    const nome = sanitize(b.nome, 200);
+    if (!nome) return bad(res, 'Informe o nome do cliente');
+    const rows = await sql`
+      insert into clientes (nome, documento, telefone, email, endereco)
+      values (${nome}, ${sanitize(b.documento, 30)}, ${sanitize(b.telefone, 30)}, ${sanitize(b.email, 200)}, ${sanitize(b.endereco, 500)})
+      returning *
+    `;
+    return json(res, 201, rows[0]);
   }
-  if (m === "DELETE") {
-    await db("DELETE FROM clientes WHERE id = $1::int", [String(idParam(req))]);
-    return res.status(200).json({ ok: true });
+
+  if (req.method === 'PUT') {
+    const b = parseBody(req);
+    const id = Number(b.id);
+    if (!id) return bad(res, 'ID inválido');
+    const nome = sanitize(b.nome, 200);
+    if (!nome) return bad(res, 'Informe o nome do cliente');
+    const rows = await sql`
+      update clientes set nome=${nome}, documento=${sanitize(b.documento, 30)},
+        telefone=${sanitize(b.telefone, 30)}, email=${sanitize(b.email, 200)},
+        endereco=${sanitize(b.endereco, 500)}
+      where id=${id} returning *
+    `;
+    if (!rows[0]) return bad(res, 'Cliente não encontrado', 404);
+    return json(res, 200, rows[0]);
   }
-  res.status(405).json({ erro: "Método não permitido" });
-});
+
+  if (req.method === 'DELETE') {
+    const id = Number(req.query.id || parseBody(req).id);
+    if (!id) return bad(res, 'ID inválido');
+    await sql`delete from clientes where id=${id}`;
+    return json(res, 200, { ok: true });
+  }
+
+  return bad(res, 'Método não permitido', 405);
+}
