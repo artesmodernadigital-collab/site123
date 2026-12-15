@@ -1,80 +1,76 @@
-const { db, route, admin, body, str, idParam, dataOk, bad, preco } = require("./_lib");
+import { db, json, bad, requireAuth, parseBody, sanitize, toNumber } from './_lib.js';
 
-const STATUS = ["novo", "em_producao", "pronto", "entregue", "cancelado"];
+const STATUS = ['pendente', 'em_producao', 'concluido', 'entregue', 'cancelado'];
 
-module.exports = route(async (req, res) => {
-  const m = req.method;
-  // O site público só pode CRIAR orçamentos. O resto exige a senha do painel.
-  if (m === "POST") return criar(req, res);
-  admin(req);
-  if (m === "GET") {
-    const rows = await db(
-      `SELECT id, cliente_nome, telefone, email, servico, largura::float8 AS largura, altura::float8 AS altura,
-              quantidade, acabamento, instalacao, total::float8 AS total, status, prazo::text AS prazo, criado_em::text AS criado_em
-       FROM orcamentos ORDER BY id DESC LIMIT 500`
-    );
-    return res.status(200).json(rows);
-  }
-  if (m === "PATCH") return mudar(req, res);
-  if (m === "DELETE") {
-    await db("DELETE FROM orcamentos WHERE id = $1::int", [String(idParam(req))]);
-    return res.status(200).json({ ok: true });
-  }
-  res.status(405).json({ erro: "Método não permitido" });
-});
-
-async function criar(req, res) {
-  const n = body(req);
-  const nome = str(n.nome, 80);
-  const tel = str(n.telefone, 25);
-  const email = str(n.email, 80);
-  const prazo = str(n.prazo, 10);
-  if (!nome || tel.length < 8) bad("Informe nome e telefone válidos");
-  if (prazo && !dataOk(prazo)) bad("Prazo inválido");
-  const larg = Number(n.largura);
-  const alt = Number(n.altura);
-  const qtd = parseInt(n.quantidade, 10);
-  if (!(larg >= 0.1 && larg <= 50 && alt >= 0.1 && alt <= 50 && qtd >= 1 && qtd <= 10000)) {
-    bad("Medidas ou quantidade fora do limite");
-  }
-  const inst = n.instalacao === true || n.instalacao === "true";
-  const total = preco(n.servico, larg, alt, qtd, n.acabamento, inst);
-  if (total === null) bad("Serviço ou acabamento inválido");
-
-  // Cria o cliente se ainda não existir e grava o orçamento.
-  const rows = await db(
-    `WITH c AS (
-       INSERT INTO clientes (nome, telefone, email)
-       SELECT $1::text, $2::text, $3::text
-       WHERE NOT EXISTS (SELECT 1 FROM clientes WHERE lower(nome) = lower($1::text) AND telefone = $2::text)
-       RETURNING id)
-     INSERT INTO orcamentos (cliente_nome, telefone, email, servico, largura, altura, quantidade, acabamento, instalacao, total, prazo)
-     VALUES ($1::text, $2::text, $3::text, $4::text, $5::numeric, $6::numeric, $7::int, $8::text, $9::boolean, $10::numeric, NULLIF($11::text, '')::date)
-     RETURNING id`,
-    [nome, tel, email, n.servico, String(larg), String(alt), String(qtd), n.acabamento, String(inst), String(total), prazo]
-  );
-  res.status(201).json({ id: rows[0].id, total });
+function calcularTotal(produto, largura, altura, quantidade) {
+  const v = toNumber(produto.valor_unitario, 0);
+  const q = Math.max(1, toNumber(quantidade, 1));
+  if (produto.unidade === 'm²') return v * largura * altura * q;
+  if (produto.unidade === 'ml') return v * Math.max(largura, altura) * q;
+  return v * q;
 }
 
-async function mudar(req, res) {
-  const id = idParam(req);
-  const b = body(req);
-  let status = null;
-  let prazo = null;
-  if (b.status != null) {
-    if (!STATUS.includes(b.status)) bad("Status inválido");
-    status = b.status;
+export default async function handler(req, res) {
+  const user = await requireAuth(req, res);
+  if (!user) return;
+  const sql = db();
+
+  if (req.method === 'GET') {
+    const rows = await sql`
+      select o.*, c.nome as cliente_nome, p.nome as produto_nome, p.unidade as produto_unidade,
+             u.nome as criado_por_nome
+      from orcamentos o
+      left join clientes c on c.id = o.cliente_id
+      left join produtos p on p.id = o.produto_id
+      left join usuarios u on u.id = o.criado_por
+      order by o.criado_em desc
+    `;
+    return json(res, 200, rows);
   }
-  if (b.prazo != null) {
-    prazo = str(b.prazo, 10);
-    if (prazo && !dataOk(prazo)) bad("Prazo inválido");
+
+  if (req.method === 'POST') {
+    const b = parseBody(req);
+    const cliente_id = Number(b.cliente_id) || null;
+    const produto_id = Number(b.produto_id) || null;
+    const quantidade = Math.max(1, toNumber(b.quantidade, 1));
+    const largura = Math.max(0, toNumber(b.largura, 0));
+    const altura = Math.max(0, toNumber(b.altura, 0));
+    const status = STATUS.includes(b.status) ? b.status : 'pendente';
+    const prazo = sanitize(b.prazo, 10) || null;
+    const descricao = sanitize(b.descricao, 1000);
+
+    if (!cliente_id) return bad(res, 'Selecione um cliente');
+    if (!produto_id) return bad(res, 'Selecione um produto');
+
+    const prodRows = await sql`select * from produtos where id=${produto_id} and ativo=true`;
+    const produto = prodRows[0];
+    if (!produto) return bad(res, 'Produto inválido');
+
+    if (produto.unidade === 'm²' && (largura <= 0 || altura <= 0))
+      return bad(res, 'Informe largura e altura (maiores que zero) para produtos em m²');
+    if (produto.unidade === 'ml' && (largura <= 0 && altura <= 0))
+      return bad(res, 'Informe largura ou altura para produtos em metro linear');
+
+    const valor_total = calcularTotal(produto, largura, altura, quantidade);
+
+    const rows = await sql`
+      insert into orcamentos (cliente_id, produto_id, descricao, largura, altura, quantidade,
+        valor_unitario, valor_total, status, prazo, criado_por)
+      values (${cliente_id}, ${produto_id}, ${descricao}, ${largura}, ${altura}, ${quantidade},
+        ${produto.valor_unitario}, ${valor_total}, ${status}, ${prazo}, ${user.id})
+      returning *
+    `;
+    return json(res, 201, rows[0]);
   }
-  await db(
-    `UPDATE orcamentos
-     SET status = COALESCE($1::text, status),
-         prazo = CASE WHEN $2::text IS NULL THEN prazo ELSE NULLIF($2::text, '')::date END
-     WHERE id = $3::int`,
-    [status, prazo, String(id)]
-  );
-  res.status(200).json({ ok: true });
-}
+
+  if (req.method === 'PUT') {
+    const b = parseBody(req);
+    const id = Number(b.id);
+    if (!id) return bad(res, 'ID inválido');
+    const status = STATUS.includes(b.status) ? b.status : null;
+    const descricao = sanitize(b.descricao, 1000);
+    const rows = await sql`
+      update orcamentos set status = coalesce(${status}, status), descricao = ${descricao}
+      where id=${id} returning *
+    `;
+   
