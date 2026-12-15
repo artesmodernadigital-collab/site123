@@ -61,13 +61,17 @@ const ensure = () => ready || (ready = (async () => {
   }
 })().catch((e) => { ready = null; throw e; }));
 
-function parsePerms(v, role){
+function parsePerms(v, role) {
   if (Array.isArray(v)) return v;
   if (typeof v === "string") {
-    try { const p = JSON.parse(v); return Array.isArray(p) ? p : (role === "admin" ? PERMS_ALL : PERMS_ALL); }
-    catch { return role === "admin" ? PERMS_ALL : PERMS_ALL; }
+    try {
+      const p = JSON.parse(v);
+      return Array.isArray(p) ? p : PERMS_ALL;
+    } catch {
+      return PERMS_ALL;
+    }
   }
-  return role === "admin" ? PERMS_ALL : PERMS_ALL;
+  return PERMS_ALL;
 }
 
 const SECRET = process.env.AUTH_SECRET || process.env.ADMIN_PASSWORD || "moderna-secret";
@@ -220,7 +224,9 @@ module.exports = async function handler(req, res) {
     }
 
     if (route === "produtos") {
-      if (req.method === "GET") return res.status(200).json(rowsOf(await sql`select * from produtos order by ativo desc, nome asc`));
+      if (req.method === "GET") {
+        return res.status(200).json(rowsOf(await sql`select * from produtos where ativo is not false order by nome asc`));
+      }
       if (req.method === "POST") {
         const b = body(req), nome = str(b.nome, 120), uni = str(b.unidade || "m²", 10), val = Number(b.valor_unitario) || 0;
         if (!nome) return res.status(400).json({ erro: "Informe o nome" });
@@ -242,7 +248,7 @@ module.exports = async function handler(req, res) {
       if (req.method === "DELETE") {
         const id = Number(qparam(req, "id") || body(req).id);
         if (!id) return res.status(400).json({ erro: "ID inválido" });
-        await sql`update produtos set ativo=false where id=${id}`;
+        await sql`delete from produtos where id=${id}`;
         return res.status(200).json({ ok: true });
       }
       return res.status(405).json({ erro: "Método não permitido" });
