@@ -1,6 +1,8 @@
 const crypto = require("crypto");
 const { neon } = require("@neondatabase/serverless");
 
+const PERMS_ALL = ["dash","cli","prod","orc","kanban","ps","doc","pon","rec","fin","usu"];
+
 let _sql;
 const sql = (strings, ...values) => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL não configurada na Vercel");
@@ -23,7 +25,8 @@ const ensure = () => ready || (ready = (async () => {
     `create table if not exists orcamentos (id serial primary key, cliente_nome text not null, telefone text not null default '', email text, servico text not null, largura numeric not null default 0, altura numeric not null default 0, quantidade int not null default 1, acabamento text not null default 'padrao', instalacao boolean not null default false, total numeric not null default 0, status text not null default 'novo', prazo date, criado_em timestamptz default now())`,
     `create table if not exists documentos (id serial primary key, nome text not null, categoria text, cliente text, mime text, tamanho int, dados text not null, criado_em timestamptz default now())`,
     `create table if not exists ponto (id serial primary key, funcionario text not null, tipo text not null, selfie text, criado_em timestamptz default now())`,
-    `create table if not exists usuarios (id serial primary key, nome text not null, email text unique not null, senha_hash text not null, role text not null default 'operador', ativo boolean not null default true, criado_em timestamptz default now())`,
+    `create table if not exists usuarios (id serial primary key, nome text not null, email text unique not null, senha_hash text not null, role text not null default 'operador', ativo boolean not null default true, permissoes text, criado_em timestamptz default now())`,
+    `create table if not exists financeiro (id serial primary key, tipo text not null, valor numeric not null, descricao text, categoria text, data date, pedido_id int, criado_em timestamptz default now())`,
     `alter table clientes add column if not exists documento text`,
     `alter table clientes add column if not exists endereco text`,
     `alter table orcamentos add column if not exists prazo date`,
@@ -32,6 +35,7 @@ const ensure = () => ready || (ready = (async () => {
     `alter table orcamentos add column if not exists valor_unitario numeric`,
     `alter table orcamentos add column if not exists criado_por text`,
     `alter table orcamentos add column if not exists descricao text`,
+    `alter table usuarios add column if not exists permissoes text`,
   ];
   for (const q of ddl) await runRaw(q);
 
@@ -57,7 +61,15 @@ const ensure = () => ready || (ready = (async () => {
   }
 })().catch((e) => { ready = null; throw e; }));
 
-/* Auth */
+function parsePerms(v, role){
+  if (Array.isArray(v)) return v;
+  if (typeof v === "string") {
+    try { const p = JSON.parse(v); return Array.isArray(p) ? p : (role === "admin" ? PERMS_ALL : PERMS_ALL); }
+    catch { return role === "admin" ? PERMS_ALL : PERMS_ALL; }
+  }
+  return role === "admin" ? PERMS_ALL : PERMS_ALL;
+}
+
 const SECRET = process.env.AUTH_SECRET || process.env.ADMIN_PASSWORD || "moderna-secret";
 const isBypass = () => /^(true|1|yes|on)$/i.test(String(process.env.BYPASS_AUTH || "").trim());
 const timingSafe = (a, b) => {
@@ -92,15 +104,15 @@ const verificaSenha = (senha, stored) => {
 };
 const bearer = (req) => String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
 const currentUser = (req) => {
-  if (isBypass()) return { id: 0, nome: "Administrador", email: "admin", role: "admin", master: true };
+  if (isBypass()) return { id: 0, nome: "Administrador", email: "admin", role: "admin", master: true, permissoes: PERMS_ALL };
   const adminPass = (process.env.ADMIN_PASSWORD || "").trim();
   const sent = bearer(req);
   if (adminPass && sent && timingSafe(sent, adminPass)) {
-    return { id: 0, nome: "Administrador", email: "admin", role: "admin", master: true };
+    return { id: 0, nome: "Administrador", email: "admin", role: "admin", master: true, permissoes: PERMS_ALL };
   }
   const p = verifyToken(sent);
-  if (p) return { id: p.uid, nome: p.nome || "Usuário", email: p.email || "", role: p.role || "admin", master: false };
-  if (!adminPass) return { id: 0, nome: "Administrador", email: "admin", role: "admin", master: true };
+  if (p) return { id: p.uid, nome: p.nome || "Usuário", email: p.email || "", role: p.role || "operador", master: false, permissoes: p.permissoes };
+  if (!adminPass && !process.env.AUTH_SECRET) return { id: 0, nome: "Administrador", email: "admin", role: "admin", master: true, permissoes: PERMS_ALL };
   return null;
 };
 
@@ -135,14 +147,7 @@ module.exports = async function handler(req, res) {
     await ensure();
 
     if (route === "saude") {
-      return res.status(200).json({
-        ok: true,
-        db: !!process.env.DATABASE_URL,
-        bypassAuth: isBypass(),
-        hasAdminPass: !!process.env.ADMIN_PASSWORD,
-        method: req.method,
-        route,
-      });
+      return res.status(200).json({ ok: true, db: !!process.env.DATABASE_URL, bypassAuth: isBypass(), hasAdminPass: !!process.env.ADMIN_PASSWORD, route });
     }
 
     if (route === "auth") {
@@ -155,7 +160,12 @@ module.exports = async function handler(req, res) {
         if (action === "me") {
           const u = currentUser(req);
           if (!u) return res.status(401).json({ erro: "Não autorizado" });
-          return res.status(200).json({ user: u });
+          if (u.master) return res.status(200).json({ user: u });
+          const rows = rowsOf(await sql`select id,nome,email,role,ativo,permissoes from usuarios where id=${u.id} limit 1`);
+          const dbUser = rows[0];
+          if (!dbUser || !dbUser.ativo) return res.status(401).json({ erro: "Não autorizado" });
+          const perms = parsePerms(dbUser.permissoes, dbUser.role);
+          return res.status(200).json({ user: { id: dbUser.id, nome: dbUser.nome, email: dbUser.email, role: dbUser.role, master: false, permissoes: perms } });
         }
         return res.status(400).json({ erro: "Ação inválida" });
       }
@@ -163,19 +173,21 @@ module.exports = async function handler(req, res) {
       if (action === "login") {
         const email = str(b.email, 160).toLowerCase(), senha = String(b.senha || "");
         if (!email || !senha) return res.status(400).json({ erro: "Informe e-mail e senha" });
-        const u = rowsOf(await sql`select id,nome,email,senha_hash,role,ativo from usuarios where lower(email)=${email} limit 1`)[0];
+        const u = rowsOf(await sql`select id,nome,email,senha_hash,role,ativo,permissoes from usuarios where lower(email)=${email} limit 1`)[0];
         if (!u || !u.ativo || !verificaSenha(senha, u.senha_hash)) return res.status(401).json({ erro: "Credenciais inválidas" });
-        const token = signToken({ uid: u.id, nome: u.nome, email: u.email, role: u.role });
-        return res.status(200).json({ token, user: { id: u.id, nome: u.nome, email: u.email, role: u.role } });
+        const perms = parsePerms(u.permissoes, u.role);
+        const token = signToken({ uid: u.id, nome: u.nome, email: u.email, role: u.role, permissoes: perms });
+        return res.status(200).json({ token, user: { id: u.id, nome: u.nome, email: u.email, role: u.role, master: false, permissoes: perms } });
       }
       if (action === "bootstrap") {
         const cnt = rowsOf(await sql`select count(*)::int as c from usuarios`)[0]?.c || 0;
         if (cnt > 0) return res.status(403).json({ erro: "Sistema já configurado" });
         const nome = str(b.nome, 120), email = str(b.email, 160).toLowerCase(), senha = String(b.senha || "");
         if (!nome || !email || senha.length < 6) return res.status(400).json({ erro: "Preencha nome, e-mail e senha (mín. 6)" });
-        const u = rowsOf(await sql`insert into usuarios (nome,email,senha_hash,role) values (${nome},${email},${hashSenha(senha)},'admin') returning id,nome,email,role`)[0];
-        const token = signToken({ uid: u.id, nome: u.nome, email: u.email, role: u.role });
-        return res.status(201).json({ token, user: u });
+        const permsJson = JSON.stringify(PERMS_ALL);
+        const u = rowsOf(await sql`insert into usuarios (nome,email,senha_hash,role,permissoes) values (${nome},${email},${hashSenha(senha)},'admin',${permsJson}) returning id,nome,email,role`)[0];
+        const token = signToken({ uid: u.id, nome: u.nome, email: u.email, role: u.role, permissoes: PERMS_ALL });
+        return res.status(201).json({ token, user: { id: u.id, nome: u.nome, email: u.email, role: u.role, master: false, permissoes: PERMS_ALL } });
       }
       return res.status(400).json({ erro: "Ação inválida" });
     }
@@ -184,9 +196,7 @@ module.exports = async function handler(req, res) {
     if (!user) return res.status(401).json({ erro: "Acesso negado" });
 
     if (route === "clientes") {
-      if (req.method === "GET") {
-        return res.status(200).json(rowsOf(await sql`select * from clientes order by nome asc`));
-      }
+      if (req.method === "GET") return res.status(200).json(rowsOf(await sql`select * from clientes order by nome asc`));
       if (req.method === "POST") {
         const b = body(req), nome = str(b.nome, 120);
         if (!nome) return res.status(400).json({ erro: "Informe o nome do cliente" });
@@ -210,9 +220,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (route === "produtos") {
-      if (req.method === "GET") {
-        return res.status(200).json(rowsOf(await sql`select * from produtos order by ativo desc, nome asc`));
-      }
+      if (req.method === "GET") return res.status(200).json(rowsOf(await sql`select * from produtos order by ativo desc, nome asc`));
       if (req.method === "POST") {
         const b = body(req), nome = str(b.nome, 120), uni = str(b.unidade || "m²", 10), val = Number(b.valor_unitario) || 0;
         if (!nome) return res.status(400).json({ erro: "Informe o nome" });
@@ -241,9 +249,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (route === "orcamentos") {
-      if (req.method === "GET") {
-        return res.status(200).json(rowsOf(await sql`select * from orcamentos order by criado_em desc`));
-      }
+      if (req.method === "GET") return res.status(200).json(rowsOf(await sql`select * from orcamentos order by criado_em desc`));
       if (req.method === "POST") {
         const b = body(req);
         const nome = str(b.nome || b.cliente_nome, 120) || "Cliente";
@@ -257,13 +263,11 @@ module.exports = async function handler(req, res) {
         const prazo = str(b.prazo, 10) || null;
         const desc = str(b.descricao, 1000);
         const status = str(b.status || "novo", 20);
-
         let prod = null;
         if (b.produto_id) prod = rowsOf(await sql`select * from produtos where id=${Number(b.produto_id)} limit 1`)[0];
         const servName = str(b.servico || b.produto_nome || "Serviço", 120);
         if (!prod) prod = rowsOf(await sql`select * from produtos where lower(nome)=lower(${servName}) limit 1`)[0];
         if (!prod) prod = { id: null, nome: servName, unidade: "m²", valor_unitario: 0 };
-
         const total = calcTotal(prod, l, a, qtd, acab, inst);
         const row = rowsOf(await sql`
           insert into orcamentos (cliente_nome,telefone,email,servico,largura,altura,quantidade,acabamento,instalacao,total,status,prazo,produto_id,unidade,valor_unitario,criado_por,descricao)
@@ -293,6 +297,23 @@ module.exports = async function handler(req, res) {
       return res.status(405).json({ erro: "Método não permitido" });
     }
 
+    if (route === "financeiro") {
+      if (req.method === "GET") return res.status(200).json(rowsOf(await sql`select * from financeiro order by data desc nulls last, criado_em desc`));
+      if (req.method === "POST") {
+        const b = body(req), tipo = b.tipo === "entrada" ? "entrada" : "saida", valor = Number(b.valor) || 0;
+        if (!(valor > 0)) return res.status(400).json({ erro: "Valor inválido" });
+        const row = rowsOf(await sql`insert into financeiro (tipo,valor,descricao,categoria,data,pedido_id) values (${tipo},${valor},${str(b.descricao||b.desc,200)},${str(b.categoria,80)},${str(b.data,10)||null},${b.pedido_id?Number(b.pedido_id):null}) returning *`)[0];
+        return res.status(201).json(row);
+      }
+      if (req.method === "DELETE") {
+        const id = Number(qparam(req, "id") || body(req).id);
+        if (!id) return res.status(400).json({ erro: "ID inválido" });
+        await sql`delete from financeiro where id=${id}`;
+        return res.status(200).json({ ok: true });
+      }
+      return res.status(405).json({ erro: "Método não permitido" });
+    }
+
     if (route === "documentos") {
       if (req.method === "GET") {
         const id = Number(qparam(req, "id"));
@@ -317,8 +338,7 @@ module.exports = async function handler(req, res) {
       if (req.method === "GET") {
         const id = Number(qparam(req, "id"));
         if (id) return res.status(200).json(rowsOf(await sql`select * from ponto where id=${id}`));
-        const list = rowsOf(await sql`select id,funcionario,tipo,selfie is not null as tem_selfie,criado_em from ponto order by criado_em desc`);
-        return res.status(200).json(list);
+        return res.status(200).json(rowsOf(await sql`select id,funcionario,tipo,selfie is not null as tem_selfie,criado_em from ponto order by criado_em desc`));
       }
       if (req.method === "POST") {
         const b = body(req);
@@ -329,8 +349,10 @@ module.exports = async function handler(req, res) {
     }
 
     if (route === "usuarios") {
+      if (!(user.master || user.role === "admin")) return res.status(403).json({ erro: "Acesso restrito a administradores" });
       if (req.method === "GET") {
-        return res.status(200).json(rowsOf(await sql`select id,nome,email,role,ativo,criado_em from usuarios order by nome asc`));
+        const rows = rowsOf(await sql`select id,nome,email,role,ativo,permissoes,criado_em from usuarios order by nome asc`);
+        return res.status(200).json(rows.map(u => ({ ...u, permissoes: parsePerms(u.permissoes, u.role) })));
       }
       if (req.method === "POST") {
         const b = body(req), nome = str(b.nome, 120), email = str(b.email, 160).toLowerCase(), senha = String(b.senha || "");
@@ -338,8 +360,10 @@ module.exports = async function handler(req, res) {
         if (!nome || !email || senha.length < 6) return res.status(400).json({ erro: "Informe nome, e-mail e senha (mín. 6)" });
         const exists = rowsOf(await sql`select id from usuarios where lower(email)=${email} limit 1`);
         if (exists[0]) return res.status(400).json({ erro: "E-mail já cadastrado" });
-        const row = rowsOf(await sql`insert into usuarios (nome,email,senha_hash,role,ativo) values (${nome},${email},${hashSenha(senha)},${role},true) returning id,nome,email,role,ativo,criado_em`)[0];
-        return res.status(201).json(row);
+        const perms = Array.isArray(b.permissoes) ? b.permissoes : PERMS_ALL;
+        const permsJson = JSON.stringify(perms);
+        const row = rowsOf(await sql`insert into usuarios (nome,email,senha_hash,role,ativo,permissoes) values (${nome},${email},${hashSenha(senha)},${role},true,${permsJson}) returning id,nome,email,role,ativo,criado_em,permissoes`)[0];
+        return res.status(201).json({ ...row, permissoes: parsePerms(row.permissoes, row.role) });
       }
       if (req.method === "PUT") {
         const b = body(req), id = Number(b.id);
@@ -350,9 +374,11 @@ module.exports = async function handler(req, res) {
         const email = b.email !== undefined ? str(b.email, 160).toLowerCase() : cur.email;
         const role = b.role === "admin" ? "admin" : b.role === "operador" ? "operador" : cur.role;
         const ativo = b.ativo !== undefined ? !!b.ativo : cur.ativo;
+        const perms = b.permissoes !== undefined ? (Array.isArray(b.permissoes) ? b.permissoes : PERMS_ALL) : parsePerms(cur.permissoes, cur.role);
+        const permsJson = JSON.stringify(perms);
         const hash = b.senha ? hashSenha(String(b.senha)) : cur.senha_hash;
-        const row = rowsOf(await sql`update usuarios set nome=${nome},email=${email},role=${role},ativo=${ativo},senha_hash=${hash} where id=${id} returning id,nome,email,role,ativo,criado_em`)[0];
-        return res.status(200).json(row);
+        const row = rowsOf(await sql`update usuarios set nome=${nome},email=${email},role=${role},ativo=${ativo},senha_hash=${hash},permissoes=${permsJson} where id=${id} returning id,nome,email,role,ativo,criado_em,permissoes`)[0];
+        return res.status(200).json({ ...row, permissoes: parsePerms(row.permissoes, row.role) });
       }
       if (req.method === "DELETE") {
         const id = Number(qparam(req, "id") || body(req).id);
