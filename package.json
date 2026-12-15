@@ -1,12 +1,7 @@
 {
-  "name": "site123",
-  "version": "1.0.0",
+  "name": "moderna-digital",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "build": "node scripts/init-db.js"
-  },
   "dependencies": {
-    "@neondatabase/serverless": "^0.10.0"
+    "@neondatabase/serverless": "^1.0.0"
   }
 }
