@@ -770,3 +770,52 @@ $("snap").onclick=()=>{
   c.getContext("2d").drawImage(v,0,0,c.width,c.height);
   const img=c.toDataURL("image/jpeg",.6),t=tipoPonto;fecha();
   api("POST","ponto",{funcionario:$("pF").value.trim(),tipo:t,selfie:img}).then(()=>{toast("Ponto registrado");fetchAll()}).catch(e=>toast(e.message));
+};
+
+$("enter").onclick=enter;
+$("uSenha").onkeydown=e=>{if(e.key==="Enter")loginUser()};
+$("mPass").onkeydown=e=>{if(e.key==="Enter")loginMaster()};
+$("bEnter").onclick=()=>{
+  const nome=$("bNome").value.trim(),email=$("bEmail").value.trim().toLowerCase(),senha=$("bSenha").value;$("bErr").textContent="";
+  if(!nome||!email||senha.length<6)return $("bErr").textContent="Preencha nome, e-mail e senha (mín. 6)";
+  api("POST","auth?action=bootstrap",{nome,email,senha}).then(r=>{
+    pass=r.token;me=r.user;try{sessionStorage.setItem("md-pass",pass);sessionStorage.setItem("md-me",JSON.stringify(me))}catch{}
+    afterLogin();
+  }).catch(e=>$("bErr").textContent=e.message||"Erro ao criar administrador");
+};
+$("bSkip").onclick=()=>{$("bootScreen").hidden=true;$("loginScreen").hidden=false;setTab(true)};
+
+/* BOOT: detecta se /api/auth existe sem deixar 404 visível */
+const startApp=()=>{
+  fetch("/api/auth?action=status").then(r=>{
+    if(r.status===404){AUTH_OK=false;throw new Error("404");}
+    return r.json();
+  }).then(r=>{
+    AUTH_OK=true;
+    document.querySelector('.tab[data-tab="user"]').hidden=false;
+    if(r&&r.hasUsers===false){$("bootScreen").hidden=false;$("loginScreen").hidden=true;setTab(false)}
+    else setTab(false);
+  }).catch(()=>{
+    AUTH_OK=false;
+    document.querySelector('.tab[data-tab="user"]').hidden=true;
+    setTab(true);
+  });
+
+  if(pass){
+    api("GET","clientes").then(()=>{
+      if(!me)me={nome:"Administrador",role:"admin",master:true};
+      afterLogin();
+    }).catch(logout);
+  }
+};
+
+setTimeout(()=>{
+  const sp=$("splash");
+  if(sp){sp.classList.add("out");setTimeout(()=>sp.hidden=true,700)}
+  $("login").hidden=false;
+  startApp();
+},1200);
+})();
+</script>
+</body>
+</html>
