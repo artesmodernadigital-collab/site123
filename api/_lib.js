@@ -2,33 +2,22 @@ const crypto = require("crypto");
 const { neon } = require("@neondatabase/serverless");
 
 class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
+  constructor(status, message) { super(message); this.status = status; }
 }
-const bad = (m) => {
-  throw new HttpError(400, m);
-};
+const bad = (m) => { throw new HttpError(400, m); };
 
-/* ---------- banco ---------- */
 let _sql;
 const db = (text, params = []) => {
-  if (!process.env.DATABASE_URL) {
-    throw new HttpError(500, "DATABASE_URL não configurada (conecte o banco Neon ao projeto na Vercel)");
-  }
+  if (!process.env.DATABASE_URL) throw new HttpError(500, "DATABASE_URL não configurada na Vercel");
   _sql = _sql || neon(process.env.DATABASE_URL);
   return _sql.query(text, params);
 };
 const rowsOf = (r) => (Array.isArray(r) ? r : (r && Array.isArray(r.rows) ? r.rows : []));
-
 const limpa = (e) => {
   let m = String((e && e.message) || e);
   try {
     const u = new URL(process.env.DATABASE_URL);
-    [u.username, u.password, u.hostname].filter(Boolean).forEach((s) => {
-      m = m.split(s).join("***");
-    });
+    [u.username, u.password, u.hostname].filter(Boolean).forEach((s) => { m = m.split(s).join("***"); });
   } catch (_) {}
   return m.slice(0, 300);
 };
@@ -50,99 +39,76 @@ const DDL = [
   `alter table orcamentos add column if not exists descricao text`,
 ];
 
-const SEED_PRODUTOS = [
-  ["Banner em lona 440g", "m²", 45.0, "Impressão"],
-  ["Adesivo vinil brilho", "m²", 60.0, "Impressão"],
-  ["Fachada em ACM", "m²", 280.0, "Fachada"],
-  ["Lona backlight", "m²", 120.0, "Impressão"],
-  ["Envelopamento automotivo", "m²", 90.0, "Aplicação"],
-  ["Placa em PVC 3mm", "m²", 150.0, "Fachada"],
-  ["Faixa em lona", "m²", 55.0, "Impressão"],
+const SEED = [
+  ["Banner em lona 440g", "m²", 45, "Impressão"],
+  ["Adesivo vinil brilho", "m²", 60, "Impressão"],
+  ["Fachada em ACM", "m²", 280, "Fachada"],
+  ["Lona backlight", "m²", 120, "Impressão"],
+  ["Envelopamento automotivo", "m²", 90, "Aplicação"],
+  ["Placa em PVC 3mm", "m²", 150, "Fachada"],
+  ["Faixa em lona", "m²", 55, "Impressão"],
   ["Cartão de visita", "und", 1.2, "Papelaria"],
   ["Panfleto A5", "und", 0.85, "Papelaria"],
-  ["Adesivo recorte eletrônico", "m²", 75.0, "Impressão"],
-  ["Wind banner", "und", 180.0, "Displays"],
-  ["Totem em MDF", "und", 450.0, "Displays"],
+  ["Adesivo recorte eletrônico", "m²", 75, "Impressão"],
+  ["Wind banner", "und", 180, "Displays"],
+  ["Totem em MDF", "und", 450, "Displays"],
 ];
 
-let ready;
-let lastErr = "";
-const ensure = () =>
-  ready ||
-  (ready = (async () => {
-    for (const q of DDL) await db(q);
-    const cntRows = rowsOf(await db("select count(*)::int as c from produtos"));
-    const cnt = cntRows[0] ? cntRows[0].c : 0;
-    if (!cnt) {
-      for (const p of SEED_PRODUTOS) {
-        await db("insert into produtos (nome, unidade, valor_unitario, categoria) values ($1,$2,$3,$4)", p);
-      }
+let ready, lastErr = "";
+const ensure = () => ready || (ready = (async () => {
+  for (const q of DDL) await db(q);
+  const c = rowsOf(await db("select count(*)::int as c from produtos"));
+  if (!(c[0] && c[0].c > 0)) {
+    for (const p of SEED) {
+      await db("insert into produtos (nome,unidade,valor_unitario,categoria) values ($1,$2,$3,$4)", p);
     }
-  })().catch((e) => {
-    ready = null;
-    lastErr = limpa(e);
-    if (e instanceof HttpError) throw e;
-    throw new HttpError(500, "Banco indisponível. Abra /api/saude para ver o diagnóstico.");
-  }));
-
-/* ---------- auth ---------- */
-const SECRET = process.env.AUTH_SECRET || process.env.ADMIN_PASSWORD || "moderna-digital-secret";
-const h = (s) => crypto.createHash("sha256").update(String(s)).digest();
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const signToken = (payload) => {
-  const p = { ...payload, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 };
-  const body = b64(p);
-  const sig = crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
-  return body + "." + sig;
-};
-const verifyToken = (token) => {
-  try {
-    const [body, sig] = String(token || "").split(".");
-    if (!body || !sig) return null;
-    const expSig = crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
-    if (sig.length !== expSig.length) return null;
-    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expSig))) return null;
-    const payload = JSON.parse(Buffer.from(body, "base64url").toString());
-    if (payload.exp && payload.exp < Date.now()) return null;
-    return payload;
-  } catch (_) {
-    return null;
   }
+})().catch((e) => {
+  ready = null; lastErr = limpa(e);
+  if (e instanceof HttpError) throw e;
+  throw new HttpError(500, "Banco indisponível. Abra /api/saude.");
+}));
+
+const SECRET = process.env.AUTH_SECRET || process.env.ADMIN_PASSWORD || "moderna-secret";
+const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const signToken = (p) => {
+  const body = b64({ ...p, exp: Date.now() + 7 * 864e5 });
+  return body + "." + crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
+};
+const verifyToken = (t) => {
+  try {
+    const [b, s] = String(t || "").split(".");
+    if (!b || !s) return null;
+    const e = crypto.createHmac("sha256", SECRET).update(b).digest("base64url");
+    if (s.length !== e.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(e))) return null;
+    const p = JSON.parse(Buffer.from(b, "base64url").toString());
+    return p.exp && p.exp < Date.now() ? null : p;
+  } catch { return null; }
 };
 const hashSenha = (senha) => {
   const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(String(senha), salt, 64).toString("hex");
-  return salt + ":" + hash;
+  return salt + ":" + crypto.scryptSync(String(senha), salt, 64).toString("hex");
 };
 const verificaSenha = (senha, stored) => {
   try {
     const [salt, hash] = String(stored || "").split(":");
     const test = crypto.scryptSync(String(senha), salt, 64).toString("hex");
-    if (!hash || hash.length !== test.length) return false;
-    return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(test));
-  } catch (_) {
-    return false;
-  }
+    return !!(hash && hash.length === test.length && crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(test)));
+  } catch { return false; }
 };
 const bearer = (req) => String(req.headers.authorization || "").replace(/^Bearer /, "").trim();
 const isMaster = (req) => {
   const pass = (process.env.ADMIN_PASSWORD || "").trim();
-  if (!pass) return false;
   const sent = bearer(req);
-  if (!sent) return false;
-  return crypto.timingSafeEqual(h(sent), h(pass));
+  return !!(pass && sent && crypto.timingSafeEqual(sha(sent), sha(pass)));
 };
 const currentUser = (req) => {
-  if (isMaster(req)) {
-    return { id: 0, nome: "Administrador", email: "admin@painel", role: "admin", master: true };
-  }
+  if (isMaster(req)) return { id: 0, nome: "Administrador", email: "admin", role: "admin", master: true };
   const p = verifyToken(bearer(req));
-  if (!p) return null;
-  return { id: p.uid, nome: p.nome, email: p.email, role: p.role, master: false };
+  return p ? { id: p.uid, nome: p.nome, email: p.email, role: p.role, master: false } : null;
 };
-const admin = (req) => {
-  if (!currentUser(req)) throw new HttpError(401, "Acesso negado");
-};
+const admin = (req) => { if (!currentUser(req)) throw new HttpError(401, "Acesso negado"); };
 const requireAdmin = (req) => {
   const u = currentUser(req);
   if (!u) throw new HttpError(401, "Não autorizado");
@@ -150,16 +116,9 @@ const requireAdmin = (req) => {
   return u;
 };
 
-/* ---------- utilidades ---------- */
 const body = (req) => {
   let b = req.body;
-  if (typeof b === "string") {
-    try {
-      b = JSON.parse(b);
-    } catch (_) {
-      bad("JSON inválido");
-    }
-  }
+  if (typeof b === "string") { try { b = JSON.parse(b); } catch { bad("JSON inválido"); } }
   if (!b || typeof b !== "object") bad("Corpo da requisição vazio");
   return b;
 };
@@ -176,77 +135,39 @@ const dataOk = (p) => {
   return !isNaN(d) && d.toISOString().slice(0, 10) === p;
 };
 
-/* Tabela legada de preços por m² */
-const SERVICOS = {
-  "Banner em lona": 45,
-  "Adesivo vinil": 60,
-  "Fachada em ACM": 280,
-  "Lona backlight": 120,
-  Envelopamento: 90,
-  "Placa em PVC": 150,
-};
+const SERVICOS = { "Banner em lona": 45, "Adesivo vinil": 60, "Fachada em ACM": 280, "Lona backlight": 120, Envelopamento: 90, "Placa em PVC": 150 };
 const ACABAMENTO = { padrao: 1, laminado: 1.15, urgente: 1.3 };
 const UNIDADES = ["m²", "und", "ml", "kg"];
 const tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const preco = (serv, l, a, q, acab, inst) => {
   if (!tem(SERVICOS, serv) || !tem(ACABAMENTO, acab)) return null;
-  const t = l * a * q * SERVICOS[serv] * ACABAMENTO[acab] + (inst ? 120 : 0);
-  return Math.round(t * 100) / 100;
+  return Math.round((l * a * q * SERVICOS[serv] * ACABAMENTO[acab] + (inst ? 120 : 0)) * 100) / 100;
 };
-const calcTotalProduto = (produto, largura, altura, quantidade, acabamento, instalacao) => {
-  const v = Number(produto.valor_unitario) || 0;
-  const q = Math.max(1, Number(quantidade) || 1);
-  const l = Number(largura) || 0;
-  const a = Number(altura) || 0;
-  const un = produto.unidade || "m²";
-  let base = 0;
-  if (un === "m²") base = l * a * q * v;
-  else if (un === "ml") base = Math.max(l, a) * q * v;
-  else base = q * v;
-  const mult = ACABAMENTO[acabamento] != null ? ACABAMENTO[acabamento] : 1;
-  const total = base * mult + (instalacao ? 120 : 0);
-  return Math.round(total * 100) / 100;
+const calcTotalProduto = (prod, l, a, q, acab, inst) => {
+  const v = Number(prod.valor_unitario) || 0, Q = Math.max(1, Number(q) || 1);
+  const L = Number(l) || 0, A = Number(a) || 0;
+  let base = prod.unidade === "m²" ? L * A * Q * v : prod.unidade === "ml" ? Math.max(L, A) * Q * v : Q * v;
+  const mult = ACABAMENTO[acab] != null ? ACABAMENTO[acab] : 1;
+  return Math.round((base * mult + (inst ? 120 : 0)) * 100) / 100;
 };
 
 const route = (fn) => async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  try {
-    await ensure();
-    await fn(req, res);
-  } catch (e) {
+  try { await ensure(); await fn(req, res); }
+  catch (e) {
     const known = e instanceof HttpError;
     if (!known) console.error(e);
     const out = { erro: known ? e.message : "Erro no servidor" };
-    if (!known && isAdmin(req)) out.detalhe = limpa(e);
+    if (!known && isMaster(req)) out.detalhe = limpa(e);
     res.status(known ? e.status : 500).json(out);
   }
 };
 
 module.exports = {
-  db,
-  rowsOf,
-  route,
-  admin,
-  requireAdmin,
-  currentUser,
-  isMaster,
-  signToken,
-  verifyToken,
-  hashSenha,
-  verificaSenha,
-  body,
-  str,
-  idParam,
-  hasId,
-  dataOk,
-  bad,
-  preco,
-  calcTotalProduto,
-  SERVICOS,
-  ACABAMENTO,
-  UNIDADES,
-  ensure,
-  limpa,
-  HttpError,
-  getErr: () => lastErr,
+  db, rowsOf, route, admin, requireAdmin, currentUser, isMaster,
+  signToken, verifyToken, hashSenha, verificaSenha,
+  body, str, idParam, hasId, dataOk, bad,
+  preco, calcTotal: calcTotalProduto, calcTotalProduto,
+  SERVICOS, ACABAMENTO, UNIDADES,
+  ensure, limpa, HttpError, getErr: () => lastErr,
 };
