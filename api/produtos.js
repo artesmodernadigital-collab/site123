@@ -1,58 +1,83 @@
-import { db, json, bad, requireAuth, parseBody, sanitize, toNumber } from './_lib.js';
+const {
+  db,
+  rowsOf,
+  route,
+  admin,
+  body,
+  str,
+  idParam,
+  bad,
+  UNIDADES,
+  HttpError,
+} = require("./_lib.js");
 
-const UNIDADES = ['m²', 'und', 'ml', 'kg'];
+module.exports = route(async (req, res) => {
+  admin(req);
 
-export default async function handler(req, res) {
-  const user = await requireAuth(req, res);
-  if (!user) return;
-  const sql = db();
-
-  if (req.method === 'GET') {
-    const rows = await sql`select * from produtos order by ativo desc, nome asc`;
-    return json(res, 200, rows);
+  if (req.method === "GET") {
+    const rows = rowsOf(
+      await db(
+        `select p.*,
+                count(o.id)::int as pedidos,
+                coalesce(sum(case when o.status in ('em_producao','pronto','entregue') then o.total else 0 end),0)::float8 as aprovado
+         from produtos p
+         left join orcamentos o on o.servico = p.nome
+         group by p.id
+         order by p.ativo desc, p.nome asc`
+      )
+    );
+    return res.status(200).json(rows);
   }
 
-  if (req.method === 'POST') {
-    const b = parseBody(req);
-    const nome = sanitize(b.nome, 200);
-    const unidade = sanitize(b.unidade, 10);
-    if (!nome) return bad(res, 'Informe o nome do produto');
-    if (!UNIDADES.includes(unidade)) return bad(res, 'Unidade inválida (use m², und, ml ou kg)');
-    const valor = toNumber(b.valor_unitario, -1);
-    if (valor < 0) return bad(res, 'Informe um valor válido');
-    const rows = await sql`
-      insert into produtos (nome, unidade, valor_unitario, categoria)
-      values (${nome}, ${unidade}, ${valor}, ${sanitize(b.categoria, 100)})
-      returning *
-    `;
-    return json(res, 201, rows[0]);
+  if (req.method === "POST") {
+    const b = body(req);
+    const nome = str(b.nome, 120);
+    const unidade = str(b.unidade, 10);
+    const valor = Number(b.valor_unitario);
+    if (!nome) bad("Informe o nome do produto");
+    if (!UNIDADES.includes(unidade)) bad("Unidade inválida (use m², und, ml ou kg)");
+    if (!(valor >= 0)) bad("Informe um valor válido");
+    const rows = rowsOf(
+      await db(
+        "insert into produtos (nome, unidade, valor_unitario, categoria, ativo) values ($1,$2,$3,$4,$5) returning *",
+        [nome, unidade, valor, str(b.categoria, 80), b.ativo !== false]
+      )
+    );
+    return res.status(201).json(rows[0]);
   }
 
-  if (req.method === 'PUT') {
-    const b = parseBody(req);
+  if (req.method === "PUT") {
+    const b = body(req);
     const id = Number(b.id);
-    if (!id) return bad(res, 'ID inválido');
-    const nome = sanitize(b.nome, 200);
-    const unidade = sanitize(b.unidade, 10);
-    if (!nome) return bad(res, 'Informe o nome do produto');
-    if (!UNIDADES.includes(unidade)) return bad(res, 'Unidade inválida');
-    const valor = toNumber(b.valor_unitario, -1);
-    if (valor < 0) return bad(res, 'Informe um valor válido');
-    const rows = await sql`
-      update produtos set nome=${nome}, unidade=${unidade}, valor_unitario=${valor},
-        categoria=${sanitize(b.categoria, 100)}, ativo=${b.ativo !== false}
-      where id=${id} returning *
-    `;
-    if (!rows[0]) return bad(res, 'Produto não encontrado', 404);
-    return json(res, 200, rows[0]);
+    if (!id) bad("ID inválido");
+    const atuais = rowsOf(await db("select * from produtos where id = $1", [id]));
+    const atual = atuais[0];
+    if (!atual) throw new HttpError(404, "Produto não encontrado");
+
+    const nome = b.nome !== undefined ? str(b.nome, 120) : atual.nome;
+    const unidade = b.unidade !== undefined ? str(b.unidade, 10) : atual.unidade;
+    const valor = b.valor_unitario !== undefined ? Number(b.valor_unitario) : Number(atual.valor_unitario);
+    const categoria = b.categoria !== undefined ? str(b.categoria, 80) : atual.categoria;
+    const ativo = b.ativo !== undefined ? !!b.ativo : atual.ativo;
+
+    if (!nome) bad("Informe o nome do produto");
+    if (!UNIDADES.includes(unidade)) bad("Unidade inválida");
+    if (!(valor >= 0)) bad("Informe um valor válido");
+
+    const rows = rowsOf(
+      await db(
+        "update produtos set nome=$1, unidade=$2, valor_unitario=$3, categoria=$4, ativo=$5 where id=$6 returning *",
+        [nome, unidade, valor, categoria, ativo, id]
+      )
+    );
+    return res.status(200).json(rows[0]);
   }
 
-  if (req.method === 'DELETE') {
-    const id = Number(req.query.id || parseBody(req).id);
-    if (!id) return bad(res, 'ID inválido');
-    await sql`update produtos set ativo = false where id=${id}`;
-    return json(res, 200, { ok: true });
+  if (req.method === "DELETE") {
+    const id = idParam(req);
+    await db("update produtos set ativo = false where id = $1", [id]);
+    return res.status(200).json({ ok: true });
   }
 
-  return bad(res, 'Método não permitido', 405);
-}
+  return bad("Método não permitido");
+});
