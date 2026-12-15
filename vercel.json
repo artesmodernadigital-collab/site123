@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/orcamento", "destination": "/orcamento.html" },
+    { "source": "/admin", "destination": "/index.html" }
+  ]
+}
