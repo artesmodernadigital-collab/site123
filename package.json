@@ -2,7 +2,7 @@
   "name": "moderna-digital",
   "private": true,
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0"
