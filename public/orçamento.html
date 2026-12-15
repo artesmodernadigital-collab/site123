@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moderna Digital · Comunicação visual e orçamento online</title>
+<meta name="description" content="Banners, adesivos, fachadas, lonas e envelopamento. Faça seu orçamento online e receba retorno da Moderna Digital.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07050a;--sf:#110d14;--sf2:#191219;--ln:#2a1b27;--tx:#f7eff5;--mu:#9c8798;--mg:#ff1fa8;--mg2:#ff6ccb;--ok:#3ddc97;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.6 Outfit,system-ui,sans-serif}
+[hidden]{display:none!important}
+a{color:inherit}
+.w{max-width:1120px;margin:auto;padding:0 24px}
+.mu,small{color:var(--mu)}small{font-size:13px}
+h1,h2,h3{margin:0;line-height:1.1}
+h2{font-size:clamp(26px,4vw,38px);font-weight:700;margin-bottom:10px}
+h3{font-size:18px;font-weight:600}
+:focus-visible{outline:2px solid var(--mg2);outline-offset:2px}
+.i{width:20px;height:20px;flex:none}
+.nav{position:sticky;top:0;z-index:5;background:#07050af0;border-bottom:1px solid var(--ln);backdrop-filter:blur(8px)}
+.nav .w{display:flex;align-items:center;gap:24px;padding-top:12px;padding-bottom:12px}
+.nav nav{display:flex;gap:22px;margin-left:auto}
+.nav nav a{text-decoration:none;color:var(--mu);font-weight:500}.nav nav a:hover{color:var(--tx)}
+.logo{display:flex;gap:12px;align-items:center;text-decoration:none}
+.logo b{display:block;font-weight:800;letter-spacing:.02em;line-height:1.2}
+.logo small{letter-spacing:.14em;text-transform:uppercase;font-size:10px}
+.lg{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#ff1fa8,#a5006a);display:grid;place-items:center;font-weight:800;font-size:19px;box-shadow:0 6px 24px #ff1fa855;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#ff1fa8,#e0007f);color:#fff;border:0;border-radius:12px;padding:12px 22px;font:600 15px Outfit,sans-serif;cursor:pointer;text-decoration:none;box-shadow:0 6px 20px #ff1fa840}
+.btn:hover{filter:brightness(1.1)}.btn[disabled]{opacity:.6;cursor:wait}
+.btn.ghost{background:none;border:1px solid var(--ln);box-shadow:none}.btn.ghost:hover{border-color:var(--mg)}
+.btn.big{padding:15px 26px;font-size:16px}
+.hero{position:relative;overflow:hidden;padding:84px 0 56px}
+.hero::before{content:"";position:absolute;right:-120px;top:-40px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,var(--mg) 28%,transparent 30%) 0 0/16px 16px;opacity:.5;-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+.hero .w{position:relative}
+.tag{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--ln);background:var(--sf);border-radius:99px;padding:5px 14px;font-size:13px;color:var(--mg2);margin-bottom:22px}
+.hero h1{font-size:clamp(38px,7vw,76px);font-weight:800;max-width:15ch;letter-spacing:-.02em}
+.hero h1 b{color:var(--mg)}
+.hero p{max-width:50ch;color:var(--mu);font-size:19px;margin:20px 0 30px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:56px}
+.strip div{display:flex;gap:14px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:18px}
+.strip b{display:block;font-size:17px}
+.ic{width:44px;height:44px;border-radius:12px;background:#ff1fa81f;color:var(--mg);display:grid;place-items:center;flex:none}
+section{padding:64px 0}
+.sub{color:var(--mu);max-width:54ch;margin:0 0 32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:24px}
+.svc{display:flex;flex-direction:column;gap:10px}
+.svc p{margin:0;color:var(--mu);font-size:15px}
+.svc .pr{color:var(--mg2);font-weight:600;margin-top:auto}
+.svc .btn{align-self:flex-start;margin-top:6px}
+.two{display:grid;grid-template-columns:1.2fr .8fr;gap:20px;align-items:start}
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fm .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:6px}
+input,select{width:100%;background:#0b080d;color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;font:400 15px Outfit,sans-serif}
+input:focus,select:focus{border-color:var(--mg)}
+.chkl{display:flex;gap:10px;align-items:center;margin-top:24px}.chkl input{width:auto;accent-color:var(--mg)}.chkl label{margin:0;color:var(--tx);font-size:15px}
+.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.err{color:var(--mg2);min-height:24px;margin:14px 0 0}
+.est{position:sticky;top:96px;background:linear-gradient(160deg,#2a0b20,var(--sf) 60%);border-color:#ff1fa840}
+.tot{font-size:clamp(34px,5vw,46px);font-weight:800;margin:6px 0 4px;line-height:1.1}
+.est ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.est li{display:flex;gap:10px;align-items:center;color:var(--mu);font-size:15px}.est li svg{color:var(--ok)}
+.done{text-align:center}.done .ic{margin:0 auto 14px;width:56px;height:56px;background:#3ddc9722;color:var(--ok)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.steps .card b{display:block;color:var(--mg);font-size:34px;font-weight:800;margin-bottom:6px}
+.steps p{margin:6px 0 0;color:var(--mu);font-size:15px}
+.ct{display:grid;gap:14px}.ct div{display:flex;gap:14px;align-items:center}
+footer{border-top:1px solid var(--ln);padding:26px 0;color:var(--mu);font-size:14px}
+footer .w{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:860px){.two{grid-template-columns:1fr}.est{position:static}.nav nav{display:none}.nav .btn{margin-left:auto}.fm{grid-template-columns:1fr}.hero{padding-top:56px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="nav"><div class="w">
+  <a class="logo" href="#top"><span class="lg">M</span><div><b>MODERNA DIGITAL</b><small>Comunicação visual</small></div></a>
+  <nav aria-label="Seções"><a href="#servicos">Serviços</a><a href="#orcamento">Orçamento</a><a href="#como">Como funciona</a><a href="#contato">Contato</a></nav>
+  <a class="btn" id="wTop" target="_blank" rel="noopener">WhatsApp</a>
+</div></header>
+
+<main>
+<section class="hero" id="top"><div class="w">
+  <span class="tag" id="ic0"></span>
+  <h1>Sua marca <b>impossível</b> de ignorar.</h1>
+  <p>Fachadas, banners, adesivos e envelopamento com impressão em alta resolução. Do arquivo à instalação, a gente cuida de tudo.</p>
+  <div class="cta"><a class="btn big" href="#orcamento">Pedir orçamento</a><a class="btn big ghost" href="#servicos">Ver serviços</a></div>
+  <div class="strip" id="strip"></div>
+</div></section>
+
+<section id="servicos"><div class="w">
+  <h2>Serviços</h2>
+  <p class="sub">Valores de referência por metro quadrado. O orçamento final depende da arte e do local de instalação.</p>
+  <div class="grid" id="svc"></div>
+</div></section>
+
+<section id="orcamento"><div class="w">
+  <h2>Faça seu orçamento</h2>
+  <p class="sub">Informe as medidas e veja uma estimativa na hora. Ao enviar, a equipe recebe seu pedido e entra em contato.</p>
+  <div class="two">
+    <div class="card">
+      <div class="fm">
+        <div class="full"><label for="n">Seu nome ou empresa</label><input id="n" maxlength="80" autocomplete="name"></div>
+        <div><label for="t">Telefone com DDD</label><input id="t" type="tel" maxlength="25" autocomplete="tel"></div>
+        <div><label for="e">E-mail (opcional)</label><input id="e" type="email" maxlength="80" autocomplete="email"></div>
+        <div class="full"><label for="s">Serviço</label><select id="s"></select></div>
+        <div><label for="w">Largura (m)</label><input id="w" type="number" min="0.1" max="50" step="0.05" value="2"></div>
+        <div><label for="h">Altura (m)</label><input id="h" type="number" min="0.1" max="50" step="0.05" value="1"></div>
+        <div><label for="q">Quantidade</label><input id="q" type="number" min="1" step="1" value="1"></div>
+        <div><label for="a">Acabamento</label><select id="a"><option value="padrao">Padrão</option><option value="laminado">Laminação fosca (+15%)</option><option value="urgente">Urgente 24 h (+30%)</option></select></div>
+      </div>
+      <div class="chkl"><input type="checkbox" id="i"><label for="i">Incluir instalação (+ R$ 120,00)</label></div>
+      <p class="err" id="msg" role="alert"></p>
+      <div class="acts"><button class="btn big" id="send">Enviar orçamento</button><a class="btn big ghost" id="wpp" target="_blank" rel="noopener">Falar no WhatsApp</a></div>
+    </div>
+    <div class="card est" id="est">
+      <small>Estimativa total</small>
+      <div class="tot" id="tot">R$ 0,00</div>
+      <p class="mu" id="det" style="margin:0"></p>
+      <ul><li id="l1"></li><li id="l2"></li><li id="l3"></li></ul>
+    </div>
+    <div class="card est done" id="done" hidden>
+      <div class="ic" id="okic"></div>
+      <h3>Orçamento enviado!</h3>
+      <p class="mu">Pedido <b id="num"></b> recebido. Valor estimado: <b id="dtot"></b>. Entraremos em contato em breve.</p>
+      <button class="btn ghost" id="again">Fazer outro orçamento</button>
+    </div>
+  </div>
+</div></section>
+
+<section id="como"><div class="w">
+  <h2>Como funciona</h2>
+  <p class="sub">Do orçamento à entrega, com prazo combinado antes de começar.</p>
+  <div class="steps">
+    <div class="card"><b>1</b><h3>Calcule e envie</h3><p>Escolha o serviço, informe as medidas e envie o pedido pelo site.</p></div>
+    <div class="card"><b>2</b><h3>Aprove a arte</h3><p>Revisamos seu arquivo ou criamos a arte com você antes de imprimir.</p></div>
+    <div class="card"><b>3</b><h3>Receba ou instale</h3><p>Retire na loja, peça entrega ou agende a instalação no local.</p></div>
+  </div>
+</div></section>
+
+<section id="contato"><div class="w">
+  <h2>Contato</h2>
+  <p class="sub">Tire dúvidas, envie arquivos ou agende uma visita.</p>
+  <div class="card ct">
+    <div><span class="ic" id="c1"></span><span>Rua da Arte, 1200 · Centro</span></div>
+    <div><span class="ic" id="c2"></span><span>Segunda a sexta, 8h às 18h · Sábado, 8h às 12h</span></div>
+    <div><span class="ic" id="c3"></span><span>(85) 99999-0000 · contato@modernadigital.example</span></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="w"><span>© 2026 Moderna Digital · Comunicação visual e impressão digital</span><a href="/">Área da gráfica</a></div></footer>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const brl=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const FONE="5585999990000";
+const IC={
+flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
+tag:'<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+truck:'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+check:'<path d="M20 6 9 17l-5-5"/>',
+clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+ruler:'<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+star:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const SV=[["Banner em lona",45,"flag","Lona 440 g com ilhós e acabamento reforçado."],["Adesivo vinil",60,"tag","Recorte eletrônico ou impressão em vinil fosco ou brilho."],["Fachada em ACM",280,"grid","Painel de alumínio composto com impressão resistente ao sol."],["Lona backlight",120,"sun","Para caixas de luz e painéis iluminados."],["Envelopamento",90,"truck","Veículos e vitrines, com aplicação profissional."],["Placa em PVC",150,"layers","Sinalização interna leve e durável."]];
+
+$("ic0").innerHTML=ic("star")+" Impressão em grande formato";
+$("strip").innerHTML=[["clock","24 horas","Entrega urgente de banners e adesivos"],["ruler","Até 3,2 m","De largura em impressão contínua"],["truck","Instalação","Equipe própria no local"]].map(x=>`<div><span class="ic">${ic(x[0])}</span><span><b>${x[1]}</b><small>${x[2]}</small></span></div>`).join("");
+$("svc").innerHTML=SV.map((s,i)=>`<div class="card svc"><span class="ic">${ic(s[2])}</span><h3>${s[0]}</h3><p>${s[3]}</p><span class="pr">a partir de ${brl(s[1])} por m²</span><a class="btn ghost" href="#orcamento" data-s="${i}">Orçar este serviço</a></div>`).join("");
+$("s").innerHTML=SV.map(s=>`<option>${s[0]} – ${brl(s[1])}/m²</option>`).join("");
+$("l1").innerHTML=ic("check")+"Arte revisada antes de imprimir";$("l2").innerHTML=ic("check")+"Prazo combinado na aprovação";$("l3").innerHTML=ic("check")+"Instalação opcional no local";
+$("c1").innerHTML=ic("pin");$("c2").innerHTML=ic("clock");$("c3").innerHTML=ic("phone");$("okic").innerHTML=ic("check");
+document.querySelectorAll("[data-s]").forEach(a=>a.onclick=()=>{$("s").selectedIndex=+a.dataset.s;calc()});
+
+const calc=()=>{
+  const s=SV[$("s").selectedIndex],w=+$("w").value||0,h=+$("h").value||0,q=Math.max(1,parseInt($("q").value)||1),f=[1,1.15,1.3][$("a").selectedIndex],ins=$("i").checked;
+  const area=w*h*q,t=area*s[1]*f+(ins?120:0);
+  $("tot").textContent=brl(t);$("det").textContent=area.toFixed(2).replace(".",",")+" m² · "+s[0];
+  const msg=`Olá! Gostaria de um orçamento na Moderna Digital:\n${s[0]} – ${w} x ${h} m, ${q} un.\nAcabamento: ${$("a").selectedOptions[0].text.split(" (")[0]}${ins?"\nCom instalação":""}\nEstimativa: ${brl(t)}`;
+  $("wpp").href="https://wa.me/"+FONE+"?text="+encodeURIComponent(msg);
+  return t;
+};
+["s","w","h","q","a","i"].forEach(id=>$(id).addEventListener("input",calc));
+$("wTop").href="https://wa.me/"+FONE;
+calc();
+
+$("send").onclick=()=>{
+  const nome=$("n").value.trim(),tel=$("t").value.trim(),w=+$("w").value,h=+$("h").value,q=parseInt($("q").value)||0;
+  $("msg").textContent="";
+  if(!nome){$("msg").textContent="Informe seu nome ou o da empresa.";$("n").focus();return}
+  if(tel.replace(/\D/g,"").length<10){$("msg").textContent="Informe um telefone com DDD.";$("t").focus();return}
+  if(!(w>=0.1&&h>=0.1&&q>=1)){$("msg").textContent="Confira as medidas e a quantidade.";return}
+  const b=$("send");b.disabled=true;b.textContent="Enviando...";
+  fetch("/api/orcamentos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nome:nome,telefone:tel,email:$("e").value.trim(),servico:SV[$("s").selectedIndex][0],largura:w,altura:h,quantidade:q,acabamento:$("a").value,instalacao:$("i").checked})})
+  .then(r=>r.json().catch(()=>({})).then(d=>{if(!r.ok)throw new Error(d.erro||"Não foi possível enviar agora. Tente pelo WhatsApp.");return d}))
+  .then(d=>{$("num").textContent="#"+d.id;$("dtot").textContent=brl(d.total);$("est").hidden=true;$("done").hidden=false})
+  .catch(e=>{$("msg").textContent=e.message})
+  .then(()=>{b.disabled=false;b.textContent="Enviar orçamento"});
+};
+$("again").onclick=()=>{$("done").hidden=true;$("est").hidden=false;$("n").focus()};
+})();
+</script>
+</body>
+</html>
