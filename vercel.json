@@ -1,4 +1,7 @@
 {
   "functions": { "api/**/*.rs": { "runtime": "vercel-rust@4.0.9" } },
-  "rewrites": [{ "source": "/admin", "destination": "/admin.html" }]
+  "rewrites": [
+    { "source": "/orcamento", "destination": "/orcamento.html" },
+    { "source": "/admin", "destination": "/index.html" }
+  ]
 }
